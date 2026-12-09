@@ -48,7 +48,7 @@ function flexText_(text, opt) {
  */
 function buildPcuFlex_(pcu, dateIso, today, overdue) {
   const rows = [];
-  rows.push(flexText_('นัดฉีดวันนี้ ' + today.length + ' ราย', { weight: 'bold', color: '#0B6E4F', size: 'md' }));
+  rows.push(flexText_('นัดฉีดวันนี้ ' + today.length + ' ราย', { weight: 'bold', color: '#0F766E', size: 'md' }));
   today.slice(0, LINE_MAX_ROWS).forEach(function (i, k) {
     rows.push(flexText_((k + 1) + '. ' + maskName(i.name) + ' HN ' + maskHn(i.hn)));
     rows.push(flexText_('    ' + i.drugName.split(' ').slice(0, 2).join(' ') + ' ' + i.doseMg +
@@ -69,7 +69,7 @@ function buildPcuFlex_(pcu, dateIso, today, overdue) {
     contents: {
       type: 'bubble',
       header: {
-        type: 'box', layout: 'vertical', backgroundColor: '#0B6E4F', paddingAll: '14px',
+        type: 'box', layout: 'vertical', backgroundColor: '#0F766E', paddingAll: '14px',
         contents: [
           flexText_('แจ้งนัดฉีดยาจิตเวช', { color: '#FFFFFF', weight: 'bold', size: 'md' }),
           flexText_('รพ.สต.' + pcu + ' | ' + thaiDate(dateIso), { color: '#D7F0E6' })
@@ -118,7 +118,7 @@ function buildSummaryFlex_(dateIso, perPcu) {
       body: { type: 'box', layout: 'vertical', spacing: 'xs', contents: rows },
       footer: {
         type: 'box', layout: 'vertical', contents: [{
-          type: 'button', style: 'primary', color: '#0B6E4F', height: 'sm',
+          type: 'button', style: 'primary', color: '#0F766E', height: 'sm',
           // เปิดในเบราว์เซอร์หลักของเครื่อง เพราะ Google ไม่อนุญาตให้ login ในเบราว์เซอร์ของ LINE
           action: { type: 'uri', label: 'เปิดระบบ', uri: appUrl_({ view: 'calendar', openExternalBrowser: 1 }) }
         }]
