@@ -11,13 +11,14 @@
      * Design tokens (ตามแบบบนแคนวาส "ออกแบบ UI/UX ระบบยาฉีดจิตเวช รพ.สต.")
      * ================================================================= */
     :root {
-      --primary: #0B6E4F; --primary-d: #08533C; --primary-l: #E6F2ED; --primary-t: #0B5A41;
-      --blue: #1565C0; --blue-d: #0D47A1; --blue-l: #E8F0FB;
-      --bg: #F5F7F8; --surface: #FFFFFF; --text: #1F2D33; --muted: #5B6B73; --line: #DDE4E8; --field: #B0BEC5;
+      /* โทนสุขภาพ: เขียวอมฟ้า (teal) เป็นหลัก น้ำเงินเป็นรอง พื้นขาวอมเขียวอ่อน สบายตา */
+      --primary: #0F766E; --primary-d: #0B5C56; --primary-l: #E5F3F1; --primary-t: #0B5A54;
+      --blue: #1D64B0; --blue-d: #154C87; --blue-l: #EAF2FB;
+      --bg: #F3F7F7; --surface: #FFFFFF; --text: #1E2B2E; --muted: #55676B; --line: #DCE6E6; --field: #AFC0C2;
       --warn: #B54708; --warn-t: #8A3A06; --warn-l: #FFF1E3; --warn-b: #F5C99A;
       --err: #B42318; --err-t: #8F1D14; --err-l: #FDECEA;
       --flag-l: #FFF8D6; --flag-b: #D4A900; --flag-t: #6B5300;
-      --new: #5B2287; --new-l: #F3E8FB;
+      --new: #0B6B82; --new-l: #E3F3F7;                      /* ป้าย "รายใหม่" (ฟ้าอมเขียว ไม่ใช้ม่วง) */
       --r: 14px; --r-sm: 10px; --tap: 48px;
       --font: 'IBM Plex Sans Thai', 'Leelawadee UI', 'Thonburi', sans-serif;
     }
@@ -170,8 +171,8 @@
     .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .kpi { font: inherit; text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--primary);
-      border-radius: var(--r); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; color: var(--text); min-height: 150px; }
-    .kpi.blue { border-top-color: var(--blue); } .kpi.green { border-top-color: #0E8A5F; } .kpi.warn { border-top-color: var(--warn); background: var(--warn-l); }
+      border-radius: var(--r); padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; color: var(--text); min-height: 138px; }
+    .kpi.blue { border-top-color: var(--blue); } .kpi.green { border-top-color: var(--primary); } .kpi.warn { border-top-color: var(--warn); background: var(--warn-l); }
     .kpi small { font-size: 15px; color: var(--muted); } .kpi > b { font-size: 34px; line-height: 1.15; }
     .kpi .unit { font-size: 15px; font-weight: 500; color: var(--muted); }
     .kpi .lines { display: flex; flex-direction: column; font-size: 14px; color: var(--muted); }
@@ -190,7 +191,7 @@
     .chart .val { font-size: 12px; fill: var(--text); font-weight: 600; font-family: var(--font); }
     .chart .endlbl { font-size: 13px; fill: var(--text); font-weight: 600; font-family: var(--font); }
     .chart .xhair { stroke: #90A4AE; stroke-width: 1; stroke-dasharray: 3 3; }
-    .chart .hit { cursor: pointer; } .chart .hit.on { fill: rgba(21, 101, 192, .06); }
+    .chart .hit { cursor: pointer; } .chart .hit.on { fill: rgba(15, 118, 110, .07); }
     .tip { position: absolute; z-index: 3; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
       box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 14px; pointer-events: none; min-width: 150px; }
     .tview { margin-top: 10px; } .tview summary { cursor: pointer; color: var(--blue); font-size: 15px; padding: 6px 0; }
@@ -210,7 +211,7 @@
     .rank[disabled] { cursor: default; } .rank:not([disabled]):hover { background: var(--blue-l); }
     .rank .nm { font-weight: 600; }
     .rank .bar { height: 10px; background: #EDF1F3; border-radius: 999px; overflow: hidden; }
-    .rank .bar span { display: block; height: 100%; background: var(--blue); border-radius: 999px; }
+    .rank .bar span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
     .rank .pct { white-space: nowrap; }
     @media (max-width: 640px) { .rank { grid-template-columns: 26px 1fr auto; } .rank .bar { grid-column: 2 / 4; grid-row: 2; } .rank .pct { grid-column: 3; grid-row: 1; } .rank .pct .muted { display: block; text-align: right; } }
     .mgroup { border: 1px solid var(--line); border-radius: var(--r-sm); margin-top: 10px; }
@@ -491,7 +492,7 @@ function call(action, payload, quiet) {
         .withFailureHandler((e) => {
           if (isRead && n === 0) return setTimeout(() => attempt(1), 1000);
           ind(false);
-          toast('เชื่อมต่อไม่สำเร็จ กรุณาตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่', 6000);
+          toast('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', 6000);
           reject(e);
         })
         .api(TOKEN, action, payload || {});
@@ -569,12 +570,12 @@ async function init() {
   } catch (e) {
     if (e.message !== 'SESSION_EXPIRED' && !ME) {
       $('view').innerHTML = `<div class="center card"><h2>เชื่อมต่อไม่สำเร็จ</h2>
-        <p class="muted">กรุณาตรวจสัญญาณอินเทอร์เน็ต แล้วกดลองใหม่</p>
+        <p class="muted">ตรวจอินเทอร์เน็ต แล้วกดลองใหม่</p>
         <button class="btn" onclick="init()">ลองใหม่</button></div>`;
     }
     return;
   }
-  if (BOOT.notice === 'linked') toast('เชื่อม LINE สำเร็จ จะได้รับแจ้งเตือนทุกเช้า');
+  if (BOOT.notice === 'linked') toast('เชื่อม LINE แล้ว รับแจ้งเตือนได้ทุกเช้า');
   startApp();
 }
 
@@ -595,7 +596,7 @@ function showLogin(msg, isOk) {
       ${g ? `<a class="login-btn" style="background:var(--blue)" href="${esc(g)}" target="_top" data-login>เจ้าหน้าที่ห้องยา: เข้าสู่ระบบด้วย Google</a>` : ''}
       ${l ? `<a class="login-btn" style="background:#06C755" href="${esc(l)}" target="_top" data-login>เจ้าหน้าที่ รพ.สต.: เข้าสู่ระบบด้วย LINE</a>` : ''}
       ${!g && !l ? '<div class="alert warn">ยังไม่ได้ตั้งค่าการเข้าสู่ระบบ (ดูคู่มือติดตั้ง)</div>' : ''}
-      <p class="muted">ผู้ใช้ใหม่ต้องรอผู้ดูแลระบบอนุมัติก่อนใช้งาน</p>
+      <p class="muted">ผู้ใช้ใหม่ต้องรออนุมัติก่อนใช้งาน</p>
     </div>`;
   // ลิงก์ login มีอายุ 10 นาที ถ้าเปิดหน้าค้างไว้นานกว่านั้น ให้โหลดหน้าใหม่ก่อน
   document.querySelectorAll('[data-login]').forEach((a) => a.addEventListener('click', () => {
@@ -606,7 +607,7 @@ function showLogin(msg, isOk) {
 function showPending(name) {
   $('view').innerHTML = `<div class="center card"><h2>รอการอนุมัติ</h2>
     <p>บัญชี <b>${esc(name)}</b> ลงทะเบียนแล้ว</p>
-    <p class="muted">กรุณาแจ้งห้องยาเพื่ออนุมัติและกำหนด รพ.สต. จากนั้นเปิดลิงก์นี้อีกครั้ง</p>
+    <p class="muted">แจ้งห้องยาให้อนุมัติ แล้วเปิดลิงก์นี้อีกครั้ง</p>
     <a class="btn" href="${esc(BOOT.homeUrl || BOOT.execUrl)}" target="_top">ลองเข้าสู่ระบบอีกครั้ง</a></div>`;
 }
 
@@ -778,7 +779,7 @@ async function vHome(opt) {
 
 /** การ์ดตัวเลขที่กดได้ (ปุ่มทั้งใบ + คำบอกว่ากดแล้วไปไหน) */
 function statLink(tone, label, n, unit, hint, key) {
-  return `<button type="button" class="stat stat-link ${tone}" data-stat="${key}" aria-label="${label} ${n} ${unit} — ${hint}">
+  return `<button type="button" class="stat stat-link ${tone}" data-stat="${key}" aria-label="${label} ${n} ${unit}: ${hint}">
     <small>${label}</small><b>${n} <span class="unit">${unit}</span></b>
     <span class="hint">${hint} ${icon('right', 16)}</span></button>`;
 }
@@ -848,7 +849,7 @@ async function vToday(opt) {
     $('t_found').innerHTML = `<div class="found">
       <div class="sec-title" style="margin-top:0">นัดฉีดของ HN ${esc(found.hn)} (${found.list.length} นัด)
         <button class="linkbtn" id="t_fx" style="margin-left:auto">ปิดผลค้นหา</button></div>
-      ${!found.list.length ? '<p class="muted">ไม่พบนัดฉีดของ HN นี้ ในช่วง 90 วันที่ผ่านมาถึง 60 วันข้างหน้า</p>' : ''}
+      ${!found.list.length ? '<p class="muted">ไม่พบนัดฉีดของ HN นี้ (ย้อนหลัง 90 วัน ถึงล่วงหน้า 60 วัน)</p>' : ''}
       ${pend.map((i) => card(i, i.scheduledDate < t)).join('')}${other.map(doneRow).join('')}</div>`;
     $('t_fx').onclick = () => { found = null; $('t_q').value = ''; renderFound(); render(); };
     bindActs($('t_found'), found.list, () => { renderFound(); render(); });
@@ -874,10 +875,10 @@ async function vToday(opt) {
     // ลำดับ: นัดวันนี้ -> นัด 7 วันข้างหน้า -> ค้างยืนยัน (เลยวันนัด)
     const q = $('t_q').value.trim();
     if (todo.length || fin.length) h += `<div class="sec-title">นัดฉีดวันนี้</div>` + todo.map((i) => card(i, false)).join('') + fin.map(doneRow).join('');
-    else if (!q) h += `<div style="margin-top:14px">${emptyBox('วันนี้ไม่มีนัดฉีด', over.length ? 'ดูนัดล่วงหน้าและรายการค้างยืนยันด้านล่าง' : 'ไม่มีรายการค้างยืนยัน', 'ดูปฏิทินทั้งเดือน', 'calendar')}</div>`;
+    else if (!q) h += `<div style="margin-top:14px">${emptyBox('วันนี้ไม่มีนัดฉีด', over.length ? 'ดูนัดล่วงหน้าและรายการค้างด้านล่าง' : 'ไม่มีรายการค้างยืนยัน', 'ดูปฏิทินทั้งเดือน', 'calendar')}</div>`;
     if (up.length) h += `<div class="sec-title">นัดฉีดใน 7 วันข้างหน้า (${up.length} ราย)</div>` + up.map(upRow).join('');
     if (over.length) h += `<div class="sec-title warn">${icon('info', 20)} ค้างยืนยัน เลยวันนัดแล้ว (${over.length} ราย)</div>` + over.map((i) => card(i, true)).join('');
-    if (q && !shown.length) h += `<p class="muted" style="margin-top:14px">ไม่พบ "${esc(q)}" ในรายการนี้ ${/^\d{3,}$/.test(q) ? 'กดปุ่มค้นหาเพื่อค้นนัดทั้งหมดของ HN นี้' : ''}</p>`;
+    if (q && !shown.length) h += `<p class="muted" style="margin-top:14px">ไม่พบ "${esc(q)}" ในรายการนี้ ${/^\d{3,}$/.test(q) ? 'กด "ค้นหา" เพื่อดูนัดทั้งหมดของ HN นี้' : ''}</p>`;
     $('t_out').innerHTML = h;
     bindGo($('t_out'));
     if (focusOverdue && over.length) {                       // มาจากการ์ด "ค้างยืนยัน" -> เลื่อนไปที่ส่วนนั้น
@@ -1085,7 +1086,7 @@ function vScan() {
     else if (type === 'num') c = `<input id="f_${k}" type="number" step="0.5" min="0" inputmode="decimal">`;
     else if (type === 'int') c = `<input id="f_${k}" type="number" step="1" min="1" inputmode="numeric">`;
     else c = `<input id="f_${k}" autocomplete="off">`;
-    return `<label class="f">${label} ${req ? '<span class="req">*</span>' : ''}${c}<span class="flagmsg" id="m_${k}"></span></label>`;
+    return `<label class="f"><span>${label} ${req ? '<span class="req">*</span>' : ''}</span>${c}<span class="flagmsg" id="m_${k}"></span></label>`;
   };
   const group = (g) => ['hn', 'name', 'pcu', 'allergy', 'drugCode', 'doseMg', 'days', 'qtyAmp', 'dispenseDate', 'appointmentDate', 'regimenText']
     .map((k) => FIELDS.find((f) => f[0] === k)).filter((f) => f[4] === g).map(ctrl).join('');
@@ -1202,7 +1203,7 @@ async function checkScan() {
       <tr><td>-</td><td><b>พบแพทย์ ${thd(rec.appointmentDate)}</b> (เริ่มนับครั้งที่ 1 ใหม่)</td></tr></table></div>`;
   }
   if (!v.errors.length) {
-    h += (v.warnings.length ? `<label style="display:block;margin:10px 0"><input type="checkbox" id="ack" style="width:auto"> ตรวจสอบกับสติ๊กเกอร์แล้ว ยืนยันบันทึกแม้มีคำเตือน</label>` : '') +
+    h += (v.warnings.length ? `<label style="display:block;margin:10px 0"><input type="checkbox" id="ack" style="width:auto"> ตรวจกับสติ๊กเกอร์แล้ว ยืนยันบันทึก</label>` : '') +
       `<button class="btn" id="btnSave" ${v.warnings.length ? 'disabled' : ''}>บันทึกข้อมูล</button>`;
   }
   card.innerHTML = h;
@@ -1276,7 +1277,7 @@ async function downloadPdf(pcu, date) {
   const a = document.createElement('a'); a.href = url; a.download = r.fileName; a.target = '_blank';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast('ดาวน์โหลดแล้ว ถ้าไฟล์ไม่ขึ้น ให้เปิดหน้านี้ในเบราว์เซอร์ Chrome/Safari', 5000);
+  toast('ดาวน์โหลดแล้ว ถ้าไม่เห็นไฟล์ ให้เปิดใน Chrome หรือ Safari', 5000);
 }
 
 /* =====================================================================
@@ -1285,7 +1286,7 @@ async function downloadPdf(pcu, date) {
 async function vPatients() {
   $('view').innerHTML = `<div class="card"><h2>ผู้ป่วยรายใหม่ / รายเดิม</h2><div class="row">
     <select id="n_fy">${fyOptions(ME.fiscalYear)}</select><select id="n_pcu">${pcuOptions('', 'ทุก รพ.สต.')}</select></div>
-    <p class="muted">รายใหม่ = ยังไม่ครบ 30 วัน นับจากวันที่ได้รับยาฉีดครั้งแรก เมื่อครบแล้วจะย้ายเป็นรายเดิมเอง</p></div><div id="n_out"></div>`;
+    <p class="muted">รายใหม่ = ได้ยาฉีดครั้งแรกไม่เกิน 30 วัน ครบแล้วระบบย้ายเป็นรายเดิมเอง</p></div><div id="n_out"></div>`;
   let isNewList = false;
   const tbl = (l, nw) => (isNewList = !!nw, !l.length) ? '<p class="muted">ไม่มีรายการ</p>' : `<table><tr><th>รพ.สต.</th><th>HN / ชื่อ</th><th>ยา</th><th>รับยาครั้งแรก</th><th>จ่ายล่าสุด</th><th>ฉีดครั้งถัดไป</th><th>นัดแพทย์</th></tr>
     ${l.map((r) => `<tr><td>${esc(r.pcu)}</td><td>${esc(r.hn)}<br>${esc(r.name)}</td><td>${esc(shortDrug(r.drugName))} ${esc(r.doseMg)} mg</td>
@@ -1314,7 +1315,7 @@ async function vSummary() {
   $('view').innerHTML = `<div class="card"><h2>สรุปจำนวนยาและการฉีด แยกตาม รพ.สต.</h2><div class="row">
     <select id="s_fy">${fyOptions(ME.fiscalYear)}</select><select id="s_m">${monthOpts(ME.fiscalYear)}</select>
     <select id="s_pcu">${pcuOptions('', 'ทุก รพ.สต.')}</select></div>
-    <p class="muted">จ่าย (amp) = จำนวนตามสติ๊กเกอร์ นับตามวันจ่ายยา | ใช้ (amp) = จากการฉีดที่ยืนยันแล้ว นับตามวันนัดฉีด</p></div>
+    <p class="muted">จ่าย = amp ตามสติ๊กเกอร์ · ใช้ = amp ที่ฉีดแล้ว</p></div>
     <div class="card tw" id="s_out"></div>`;
   const load = async () => {
     const r = await call('summary', { fy: $('s_fy').value, month: $('s_m').value, pcu: $('s_pcu').value });
@@ -1381,9 +1382,9 @@ function openTransfer(r, onDone) {
       <select id="m_to">${'<option value="">-- เลือก รพ.สต. ใหม่ --</option>' + ME.pcus.filter((p) => p !== r.pcu).map((p) => `<option>${esc(p)}</option>`).join('')}</select></label>
     <label class="f">หมายเหตุ (ถ้ามี)<input id="m_note" maxlength="200" placeholder="เช่น ย้ายที่อยู่ตามญาติ"></label>
     <ul class="plain">
-      <li>นัดฉีดตั้งแต่วันนี้ที่ยังไม่ได้ฉีด <b>${moving} นัด</b> จะย้ายไป รพ.สต. ใหม่ทันที</li>
-      <li>ประวัติที่ฉีดแล้ว และรายการค้างยืนยันก่อนวันนี้ ยังอยู่ที่ รพ.สต.${esc(r.pcu)}</li>
-      <li>ยาที่จ่ายไปแล้วยังนับคงเหลืออยู่ที่ รพ.สต.${esc(r.pcu)} ถ้าส่งยาต่อให้ รพ.สต. ใหม่ ให้บันทึกการจ่ายยารอบถัดไปที่ รพ.สต. ใหม่</li>
+      <li>ย้ายนัดที่ยังไม่ถึง <b>${moving} นัด</b> ไป รพ.สต. ใหม่</li>
+      <li>ประวัติเดิมยังอยู่ที่ รพ.สต.${esc(r.pcu)}</li>
+      <li>ยาที่จ่ายไปแล้วนับเป็นคงเหลือของ รพ.สต.${esc(r.pcu)} รอบหน้าให้จ่ายที่ รพ.สต. ใหม่</li>
     </ul>
     <button class="btn block" id="m_ok" style="margin-top:12px;min-height:52px">ยืนยันย้าย รพ.สต.</button>
     <button class="btn ghost block" style="margin-top:8px" onclick="closeModal()">ยกเลิก</button>`, 'ย้าย รพ.สต.');
@@ -1426,8 +1427,7 @@ async function vRequests() {
   const isAdmin = ME.role === 'admin';
   $('view').innerHTML = `
     <div class="card"><h2>ส่งคำขอบันทึกย้อนหลัง</h2>
-      <p class="muted">ใช้เมื่อยาถูกนำไปฉีดแล้ว แต่ยังไม่มีข้อมูลในระบบ คำขอจะเข้าระบบหลังผู้ดูแลระบบอนุมัติ
-        จำนวนที่จ่าย วันนัดพบแพทย์ และวันที่ฉีดจริง ถ้ายังไม่ทราบให้เว้นว่าง ผู้ดูแลระบบจะกรอกและยืนยันให้</p>
+      <p class="muted">ใช้เมื่อฉีดยาไปแล้ว แต่ยังไม่มีในระบบ ผู้ดูแลระบบอนุมัติแล้วข้อมูลจึงเข้าระบบ ช่องที่ไม่ทราบเว้นว่างได้</p>
       <div class="grid">${fieldInputs('b_', ['qtyAmp', 'appointmentDate'])}</div>
       <div style="margin-top:12px"><button class="btn blue" id="b_calc">ตรวจข้อมูล</button></div>
       <div id="b_out"></div>
@@ -1445,15 +1445,15 @@ async function vRequests() {
     let h = '';
     if (v.errors.length) h += `<div class="alert err"><ul>${v.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
     if (v.warnings.length) h += `<div class="alert warn"><b>คำเตือน</b><ul>${v.warnings.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
-    const sendBox = `<label class="f" style="margin-top:10px">เหตุผลที่ต้องบันทึกย้อนหลัง <span class="req">*</span><input id="b_reason" maxlength="300" placeholder="เช่น จ่ายยาก่อนเริ่มใช้ระบบ"></label>
+    const sendBox = `<label class="f" style="margin-top:10px"><span>เหตุผลที่ต้องบันทึกย้อนหลัง <span class="req">*</span></span><input id="b_reason" maxlength="300" placeholder="เช่น จ่ายยาก่อนเริ่มใช้ระบบ"></label>
         ${v.warnings.length ? '<label style="display:block;margin:8px 0"><input type="checkbox" id="b_ack" style="width:auto"> ตรวจสอบแล้ว ยืนยันส่งแม้มีคำเตือน</label>' : ''}
         <button class="btn" id="b_send" style="margin-top:8px">ส่งคำขอให้ผู้ดูแลระบบอนุมัติ</button>`;
     if (v.incomplete && !v.errors.length) {
       // ยังไม่มีจำนวนที่จ่าย/วันนัดพบแพทย์ -> ยังคำนวณตารางนัดไม่ได้ ส่งได้เลย
-      h += `<div class="alert info">ยังไม่ระบุจำนวนที่จ่ายหรือวันนัดพบแพทย์ ส่งคำขอได้เลย ผู้ดูแลระบบจะกรอกข้อมูลที่ขาดและวันที่ฉีดจริงตอนอนุมัติ</div>` + sendBox;
+      h += `<div class="alert info">ข้อมูลยังไม่ครบ ส่งได้เลย ผู้ดูแลระบบจะกรอกส่วนที่ขาดให้</div>` + sendBox;
     } else if (v.computed && !v.errors.length) {
       sched = v.computed.schedule;
-      h += `<p class="muted">นัดที่ถึงวันแล้ว ระบุผลการฉีดได้ ถ้าไม่ทราบให้เว้น "-- ไม่ทราบ --" ผู้ดูแลระบบจะยืนยันให้ | นัดล่วงหน้าจะเป็น "รอฉีด" หลังอนุมัติ</p>
+      h += `<p class="muted">ใส่ผลการฉีดของนัดที่ผ่านมา ถ้าไม่ทราบ เลือก "ไม่ทราบ"</p>
         <table><tr><th>ครั้งที่</th><th>วันนัด</th><th>ผล</th><th>วันที่ฉีดจริง</th><th>หมายเหตุ</th></tr>
         ${sched.map((d, k) => d <= v.today ? `<tr><td>${k + 1}</td><td>${thd(d)}</td>
           <td><select id="o_s${k}"><option value="">-- ไม่ทราบ --</option><option value="done">ฉีดแล้ว</option><option value="missed">ไม่มาฉีด</option></select></td>
@@ -1496,7 +1496,7 @@ async function vRequests() {
       ${r.status !== 'pending' ? `<br><span class="muted">พิจารณาโดย ${esc(r.reviewedBy)} ${esc(r.reviewedAt)}${r.reviewNote ? ' : ' + esc(r.reviewNote) : ''}</span>` : ''}`;
     if (isAdmin && r.status === 'pending' && r.check) {
       const c = r.check;
-      if (c.incomplete) h += `<div class="alert info">ขาดจำนวนที่จ่ายหรือวันนัดพบแพทย์ กด "ตรวจและอนุมัติ" เพื่อกรอกให้ครบ</div>`;
+      if (c.incomplete) h += `<div class="alert info">ข้อมูลยังไม่ครบ กด "ตรวจและอนุมัติ" เพื่อกรอก</div>`;
       const realErr = c.errors.filter((e) => !/ระบุผลการฉีด/.test(e));          // ผลการฉีดที่ขาด ผู้ดูแลกรอกได้ในหน้าต่างอนุมัติ
       if (realErr.length) h += `<div class="alert err">${realErr.map(esc).join(' | ')}</div>`;
       if (c.warnings.length) h += `<div class="alert warn">${c.warnings.map(esc).join('<br>')}</div>`;
@@ -1544,7 +1544,7 @@ function openReview(r, note) {
     if (v.computed && !v.errors.length) {
       sched = v.computed.schedule;
       h += `<div class="fieldlabel" style="margin-top:10px">ผลการฉีดของนัดที่ถึงวันแล้ว</div>
-        <p class="muted sm" style="margin:0 0 4px">ค่าเริ่มต้นคือ "ฉีดแล้ว ตรงวันนัด" กรุณาแก้ให้ตรงกับบันทึกจริงของ รพ.สต. ก่อนอนุมัติ</p>
+        <p class="muted sm" style="margin:0 0 4px">ตั้งไว้เป็น "ฉีดแล้ว ตรงวันนัด" แก้ให้ตรงกับบันทึกของ รพ.สต. ก่อนอนุมัติ</p>
         ${sched.map((d, k) => {
           if (d > tdy) return `<div class="rv-row"><b>ครั้งที่ ${k + 1}</b> ${thd(d)} <span class="badge b-pending">นัดล่วงหน้า</span></div>`;
           const g = given[d] || {};
@@ -1585,10 +1585,10 @@ function openReview(r, note) {
  * ===================================================================== */
 
 // สีประจำยา (ตรวจความแตกต่างสำหรับผู้มองเห็นสีบกพร่องแล้ว) — สีตามตัวยาเสมอ ไม่เปลี่ยนตามลำดับ
-const DRUG_COLOR = { FLU: '#1565C0', HAL: '#0E8A5F' };
-const EXTRA_COLOR = ['#A15C07'];
+const DRUG_COLOR = { FLU: '#1D64B0', HAL: '#C2770E' };     // น้ำเงิน / อำพัน แยกกันชัดทั้งคนตาปกติและตาบอดสี
+const EXTRA_COLOR = ['#7A5BA8'];
 function drugColor(code, k) { return DRUG_COLOR[code] || EXTRA_COLOR[k % EXTRA_COLOR.length]; }
-const PAT_COLOR = { nw: '#8E4EC6', old: '#5B8FD6' };       // รายใหม่ / รายเดิม
+const PAT_COLOR = { nw: '#0B9488', old: '#1D64B0' };       // รายใหม่ (เขียวอมฟ้า) / รายเดิม (น้ำเงิน)
 const nf = (n) => Number(n || 0).toLocaleString('th-TH');
 const mShort = (ym) => TH_M[Number(ym.slice(5, 7)) - 1];   // "2026-11" -> "พ.ย."
 
@@ -1724,44 +1724,47 @@ function renderReport(d) {
   // ---------- การ์ดสรุปบนสุด (กดเพื่อเลื่อนไปที่หัวข้อ) ----------
   const kpi = (id, tone, label, big, unit, lines) => `<button type="button" class="kpi ${tone}" data-jump="${id}">
       <small>${label}</small><b>${big}<span class="unit"> ${unit}</span></b>
-      <span class="lines">${lines}</span><span class="hint">ดูรายละเอียด ${icon('right', 16)}</span></button>`;
+      <span class="lines">${lines}</span><span class="hint">ดูต่อ ${icon('right', 16)}</span></button>`;
   const drugLines = (obj) => drugs.map((dr, k) => `<span><i style="background:${drugColor(dr.code, k)}"></i>${esc(dName(dr))} <b>${nf(obj[dr.code])}</b></span>`).join('');
   let h = `<p class="muted asof">${esc(fyTxt)} · ข้อมูล ณ ${thLong(d.today)}</p>
     <div class="kpis">
-      ${kpi('sec-pat', '', 'ผู้ป่วยทั้งปีงบ', nf(pf.total), 'ราย', `<span><i style="background:${PAT_COLOR.nw}"></i>รายใหม่ <b>${nf(pf.nw)}</b></span><span><i style="background:${PAT_COLOR.old}"></i>รายเดิม <b>${nf(pf.old)}</b></span>`)}
-      ${kpi('sec-drug', 'blue', 'จ่ายยาออก', nf(sum(Object.values(dispFy))), 'amp', drugLines(dispFy))}
-      ${kpi('sec-drug', 'green', 'ฉีดใช้แล้ว', nf(sum(Object.values(usedFy))), 'amp', drugLines(usedFy))}
-      ${kpi('sec-miss', missedN ? 'warn' : '', 'ขาดฉีดเกิน ' + d.missedDays + ' วัน', nf(missedN), 'ราย', missedN ? 'ต้องติดตาม แยกตาม รพ.สต.' : 'ไม่มีผู้ป่วยขาดฉีด')}
+      ${kpi('sec-pat', '', 'ผู้ป่วยปีงบนี้', nf(pf.total), 'ราย', `<span><i style="background:${PAT_COLOR.nw}"></i>รายใหม่ <b>${nf(pf.nw)}</b></span><span><i style="background:${PAT_COLOR.old}"></i>รายเดิม <b>${nf(pf.old)}</b></span>`)}
+      ${kpi('sec-drug', 'blue', 'จ่ายยา', nf(sum(Object.values(dispFy))), 'amp', drugLines(dispFy))}
+      ${kpi('sec-trend', 'green', 'ฉีดแล้ว', nf(sum(Object.values(usedFy))), 'amp', drugLines(usedFy))}
+      ${kpi('sec-miss', missedN ? 'warn' : '', 'ขาดฉีดเกิน ' + d.missedDays + ' วัน', nf(missedN), 'ราย', missedN ? 'ควรติดตาม' : 'ไม่มีผู้ขาดฉีด')}
     </div>`;
 
   // ---------- 1) ผู้ป่วยรายเดือน ----------
-  h += `<section class="card rsec" id="sec-pat"><div class="rhead"><h2>1. ผู้ป่วยรายใหม่และรายเดิม รายเดือน</h2>
+  h += `<section class="card rsec" id="sec-pat"><div class="rhead"><h2>1. ผู้ป่วยแต่ละเดือน</h2>
       <div class="legend"><span><i style="background:${PAT_COLOR.nw}"></i>รายใหม่</span><span><i style="background:${PAT_COLOR.old}"></i>รายเดิม</span></div></div>
-    <p class="muted sm">ผู้ป่วยในเดือน = มีนัดฉีดในเดือนนั้น · รายใหม่ = รับยาครั้งแรกในเดือนนั้น · ชี้หรือแตะแท่งเพื่อดูตัวเลข</p>
+    <p class="muted sm">นับผู้ที่มีนัดฉีดในเดือนนั้น · แตะแท่งเพื่อดูตัวเลข</p>
     <div id="ch_pat"></div>
     <details class="tview"><summary>ดูเป็นตาราง</summary><div class="tw"><table><tr><th>เดือน</th><th>รายใหม่</th><th>รายเดิม</th><th>รวม</th></tr>
       ${d.patients.months.map((m) => `<tr><td>${thMonth(m.m)}</td><td>${m.nw}</td><td>${m.old}</td><td><b>${m.total}</b></td></tr>`).join('')}
       <tr class="tot"><td>ทั้งปีงบ (ไม่นับซ้ำ)</td><td>${pf.nw}</td><td>${pf.old}</td><td><b>${pf.total}</b></td></tr></table></div></details>
   </section>`;
 
-  // ---------- 2) + 6) การใช้ยา และแนวโน้ม ----------
-  h += `<section class="card rsec" id="sec-drug"><div class="rhead"><h2>2. การจ่ายยาและการใช้ยา (amp)</h2></div>
-    <div class="tw"><table class="drugtbl"><tr><th>ยา</th><th>จ่ายออก</th><th>ฉีดใช้แล้ว</th></tr>
+  // ---------- 2) การใช้ยา ----------
+  h += `<section class="card rsec" id="sec-drug"><div class="rhead"><h2>2. ยาที่จ่ายและที่ใช้ (amp)</h2></div>
+    <div class="tw"><table class="drugtbl"><tr><th>ยา</th><th>จ่ายออก</th><th>ฉีดแล้ว</th></tr>
       ${drugs.map((dr, k) => `<tr><td><i class="sw" style="background:${drugColor(dr.code, k)}"></i>${esc(shortDrug(dr.name))}</td><td><b>${nf(dispFy[dr.code])}</b> amp</td><td><b>${nf(usedFy[dr.code])}</b> amp</td></tr>`).join('')}
     </table></div>
-    <div class="rhead" style="margin-top:18px"><h3>6. แนวโน้มการใช้ยา</h3>
+  </section>`;
+
+  // ---------- 3) แนวโน้มการใช้ยา ----------
+  h += `<section class="card rsec" id="sec-trend"><div class="rhead"><h2>3. แนวโน้มการใช้ยา</h2>
       <div class="seg sm" id="tr_kind" role="group" aria-label="ชนิดข้อมูล">
-        <button data-v="used">ฉีดใช้</button><button data-v="disp">จ่ายออก</button></div>
+        <button data-v="used">ฉีดแล้ว</button><button data-v="disp">จ่ายออก</button></div>
       <div class="seg sm" id="tr_scale" role="group" aria-label="ช่วงเวลา">
         <button data-v="month">รายเดือน</button><button data-v="year">รายปีงบ</button></div></div>
     <div id="ch_trend"></div>
     <details class="tview"><summary>ดูเป็นตาราง</summary><div class="tw" id="tb_trend"></div></details>
   </section>`;
 
-  // ---------- 3) ยาคงเหลือที่ รพ.สต. ----------
+  // ---------- 4) ยาคงเหลือที่ รพ.สต. ----------
   const stockRows = d.stock.rows;
-  h += `<section class="card rsec" id="sec-stock"><div class="rhead"><h2>3. ยาคงเหลือที่ รพ.สต.</h2></div>
-    <p class="muted sm">คงเหลือ = จ่ายออกไป − ฉีดใช้แล้ว (รวมทุกรอบจ่ายยาที่ยังอยู่ในระบบ ไม่ขึ้นกับปีงบที่เลือก)</p>
+  h += `<section class="card rsec" id="sec-stock"><div class="rhead"><h2>4. ยาคงเหลือที่ รพ.สต.</h2></div>
+    <p class="muted sm">คงเหลือ = จ่ายออก ลบ ฉีดแล้ว (รวมทุกปีงบ)</p>
     <div class="stocks">${drugs.map((dr, k) => `<div class="stockcard" style="border-left-color:${drugColor(dr.code, k)}">
       <small>${esc(shortDrug(dr.name))}</small><b>${nf(d.stock.total[dr.code] || 0)}<span class="unit"> amp</span></b></div>`).join('')}</div>
     ${stockRows.length ? `<details class="tview" ${d.pcu ? 'open' : ''}><summary>คงเหลือแยก รพ.สต. (${stockRows.length} แห่ง)</summary><div class="tw"><table>
@@ -1771,9 +1774,9 @@ function renderReport(d) {
     </table></div></details>` : '<p class="muted">ยังไม่มีข้อมูลการจ่ายยา</p>'}
   </section>`;
 
-  // ---------- 4) อัตราการฉีดแยก รพ.สต. ----------
-  h += `<section class="card rsec" id="sec-rate"><div class="rhead"><h2>4. อัตราการฉีดตามนัด แยก รพ.สต.</h2></div>
-    <p class="muted sm">ฉีดแล้ว ÷ นัดที่ถึงวันแล้วทั้งหมดในปีงบ เรียงจากมากไปน้อย ${staff ? '· กดชื่อเพื่อดูรายชื่อวันนี้' : ''}</p>
+  // ---------- 5) อัตราการฉีดแยก รพ.สต. ----------
+  h += `<section class="card rsec" id="sec-rate"><div class="rhead"><h2>5. ฉีดได้ตามนัด แยก รพ.สต.</h2></div>
+    <p class="muted sm">ฉีดแล้ว ÷ นัดที่ถึงวันแล้ว · มากไปน้อย ${staff ? '· แตะชื่อเพื่อดูรายชื่อวันนี้' : ''}</p>
     ${d.rate.length ? `<ol class="ranks">${d.rate.map((r) => `<li>
       <button type="button" class="rank" ${staff ? `data-pcu="${esc(r.pcu)}"` : 'disabled'}>
         <span class="nm">${esc(r.pcu)}</span>
@@ -1782,12 +1785,12 @@ function renderReport(d) {
       </button></li>`).join('')}</ol>` : '<p class="muted">ยังไม่มีนัดที่ถึงกำหนดในปีงบนี้</p>'}
   </section>`;
 
-  // ---------- 5) ขาดฉีดเกิน 60 วัน ----------
+  // ---------- 6) ขาดฉีดเกิน 60 วัน ----------
   const byPcu = {};
   d.missed.forEach((m) => (byPcu[m.pcu] = byPcu[m.pcu] || []).push(m));
   const pcus = Object.keys(byPcu).sort((a, b) => byPcu[b].length - byPcu[a].length);
-  h += `<section class="card rsec" id="sec-miss"><div class="rhead"><h2>5. ผู้ป่วยไม่ได้ฉีดยาเกิน ${d.missedDays} วัน</h2></div>
-    <p class="muted sm">นับจากวันฉีดจริงครั้งล่าสุด และมีนัดที่ไม่มาหรือค้างยืนยันหลังจากนั้น · กดชื่อเพื่อดูประวัติ</p>
+  h += `<section class="card rsec" id="sec-miss"><div class="rhead"><h2>6. ไม่ได้ฉีดยาเกิน ${d.missedDays} วัน</h2></div>
+    <p class="muted sm">นับจากวันที่ฉีดครั้งล่าสุด · แตะชื่อเพื่อดูประวัติ</p>
     ${pcus.length ? pcus.map((p, k) => `<details class="mgroup" ${k === 0 || pcus.length === 1 ? 'open' : ''}>
       <summary><span class="nm">รพ.สต.${esc(p)}</span><span class="badge b-overdue">${byPcu[p].length} ราย</span></summary>
       ${byPcu[p].map((m) => `<button type="button" class="mrow" data-hn="${esc(m.hn)}">
@@ -1806,7 +1809,7 @@ function renderReport(d) {
 
   // กราฟแนวโน้ม (สลับ ฉีดใช้/จ่ายออก และ รายเดือน/รายปีงบ)
   const drawTrend = () => {
-    const kind = st.trendKind, kindTxt = kind === 'used' ? 'ฉีดใช้' : 'จ่ายออก';
+    const kind = st.trendKind, kindTxt = kind === 'used' ? 'ฉีดแล้ว' : 'จ่ายออก';
     let labels, series;
     if (st.trendScale === 'month') {
       labels = mLabels;
@@ -1843,11 +1846,10 @@ async function vSettings() {
     <button class="btn blue" id="t_now">ส่งแจ้งเตือนวันนี้ทันที</button>
     <button class="btn ghost" id="t_test">ทดสอบส่งหาตัวเอง</button></div><div id="t_msg"></div></div>
     <div class="card"><h2>ข้อมูลปีงบเก่า</h2>
-      <p class="muted">ระบบย้ายรอบจ่ายยาของปีงบก่อนไปแท็บเก็บถาวรเองทุกเช้า เมื่อนัดสุดท้ายของรอบนั้นผ่านไปเกิน 30 วัน
-      (และเลย 30 ต.ค. แล้ว) ข้อมูลยังอยู่ในไฟล์ Sheets แท็บ Archive_Dispenses และ Archive_Injections</p>
+      <p class="muted">ระบบย้ายข้อมูลปีงบก่อนไปเก็บถาวรเองทุกเช้า (เมื่อนัดสุดท้ายเกิน 30 วัน) ดูได้ในไฟล์ Sheets แท็บ Archive</p>
       <button class="btn ghost" id="t_arch">ย้ายข้อมูลที่ครบเงื่อนไขตอนนี้</button></div>
     <div class="card"><h2>ผู้ใช้งาน</h2>
-      <p class="muted">ผู้ใช้ใหม่ต้องอนุมัติ (สถานะ "ใช้งาน") และผู้ใช้ รพ.สต. ต้องเลือก รพ.สต. ระบบแจ้งเตือนผู้ดูแลระบบทาง LINE เมื่อมีผู้ขอเข้าใช้ครั้งแรก</p>
+      <p class="muted">อนุมัติผู้ใช้ใหม่โดยตั้งสถานะเป็น "ใช้งาน" ผู้ใช้ รพ.สต. ต้องเลือก รพ.สต. ด้วย</p>
       <div class="chips" id="u_f" role="group" aria-label="กรองผู้ใช้"></div>
       <input id="u_q" class="u-search" placeholder="ค้นหาชื่อ อีเมล หรือ รพ.สต." aria-label="ค้นหาผู้ใช้">
       <div id="u_out" style="margin-top:10px">${skelCards(2)}</div></div>`;
@@ -1898,7 +1900,7 @@ async function vSettings() {
     $('u_out').querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => {
       const k = b.dataset.save, u = users[k];
       const upd = { uid: u.uid, displayName: $('u_n' + k).value.trim(), role: $('u_r' + k).value, pcu: $('u_p' + k).value, status: $('u_s' + k).value };
-      if (upd.role === 'pcu' && !upd.pcu) return toast('ผู้ใช้ รพ.สต. ต้องเลือก รพ.สต. ก่อนบันทึก');
+      if (upd.role === 'pcu' && !upd.pcu) return toast('เลือก รพ.สต. ก่อนบันทึก');
       await call('updateUser', upd);
       Object.assign(u, upd); render(); toast('บันทึกแล้ว: ' + upd.displayName);
     });
@@ -1911,9 +1913,9 @@ async function vSettings() {
       <p style="font-size:18px;font-weight:700;margin:0">${esc(u.displayName)}</p>
       <p class="muted">${u.type === 'google' ? 'Google' : 'LINE'}${u.email ? ' · ' + esc(u.email) : ''}${u.pcu ? ' · รพ.สต.' + esc(u.pcu) : ''}</p>
       <ul class="plain">
-        <li>ผู้ใช้นี้จะเข้าระบบไม่ได้ทันที ทุกเครื่อง</li>
-        <li>ข้อมูลที่เคยบันทึกไว้ยังอยู่ครบ พร้อมชื่อผู้บันทึก</li>
-        <li>ลบแล้วกู้คืนไม่ได้ ถ้ากลับมาใช้งานต้องขอเข้าใช้และอนุมัติใหม่</li>
+        <li>เข้าระบบไม่ได้ทันที ทุกเครื่อง</li>
+        <li>ข้อมูลที่เคยบันทึกยังอยู่ครบ</li>
+        <li>กู้คืนไม่ได้ ถ้าจะใช้อีกต้องขออนุมัติใหม่</li>
       </ul>
       <button class="btn red block" id="d_ok" style="margin-top:12px;min-height:52px">ลบผู้ใช้นี้</button>
       <button class="btn ghost block" style="margin-top:8px" onclick="closeModal()">ยกเลิก</button>`, 'ยืนยันการลบผู้ใช้');

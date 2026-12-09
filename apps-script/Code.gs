@@ -80,7 +80,7 @@ function backToLauncher_(r) {
   const safe = JSON.stringify(url).replace(/</g, '\\u003c');
   const html = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<style>body{font-family:sans-serif;text-align:center;padding:48px 20px;color:#1F2D33}' +
-    'a{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:12px;background:#0B6E4F;color:#fff;' +
+    'a{display:inline-block;margin-top:16px;padding:14px 28px;border-radius:12px;background:#0F766E;color:#fff;' +
     'font-size:18px;text-decoration:none}</style></head><body>' +
     '<p style="font-size:18px">' + (r.error ? 'เข้าสู่ระบบไม่สำเร็จ' : 'เข้าสู่ระบบแล้ว') + '</p>' +
     '<a id="go" target="_top">กลับเข้าระบบ</a>' +
@@ -115,7 +115,7 @@ function ensureSheet_(key) {
   let sh = ss.getSheetByName(def.name);
   if (!sh) sh = ss.insertSheet(def.name);                    // ยังไม่มีแท็บ -> สร้างใหม่
   sh.getRange(1, 1, 1, def.headers.length).setValues([def.headers])
-    .setFontWeight('bold').setBackground('#0B6E4F').setFontColor('#FFFFFF');
+    .setFontWeight('bold').setBackground('#0F766E').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);                                       // ตรึงหัวตาราง
   // ตั้งทุกคอลัมน์เป็น "ข้อความธรรมดา" เพื่อให้ HN 000xxx และวันที่ ไม่ถูกแปลงรูปแบบ
   sh.getRange(1, 1, sh.getMaxRows(), def.headers.length).setNumberFormat('@');
