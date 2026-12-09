@@ -356,6 +356,7 @@ const LOAD_TIME = Date.now();                  // เวลาที่เปิ
 let TOKEN = '';                                // session ของผู้ใช้
 let ME = null;                                 // ข้อมูลผู้ใช้ที่ login อยู่
 let CUR = '';                                  // หน้าปัจจุบัน
+let NAV = 0;                                   // นับครั้งที่เปลี่ยนหน้า (ใช้ทิ้งผลของหน้าเก่าที่มาถึงช้า)
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_M_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const TH_DAY = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
@@ -459,7 +460,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('sheet
  * - คำสั่งบันทึก: ไม่ลองซ้ำ (กันบันทึกซ้ำ) สำเร็จแล้วล้างผลที่เก็บไว้ทั้งหมด
  * - session หมดอายุ -> กลับหน้า login
  */
-const READ_ACTIONS = ['listDispenses', 'calendar', 'pendingList', 'patientsNewOld', 'summary', 'listRequests',
+const READ_ACTIONS = ['boot', 'listDispenses', 'calendar', 'patientsNewOld', 'summary', 'listRequests',
   'lookupHn', 'todayList', 'dashboard', 'report'];
 const WRITE_ACTIONS = ['saveDispense', 'cancelDispense', 'confirmInjection', 'backfillSubmit', 'reviewRequest',
   'updateUser', 'deleteUser', 'transferPatient', 'runAlertsNow', 'setupTrigger', 'runArchiveNow'];
@@ -473,20 +474,27 @@ function call(action, payload, quiet) {
   const hit = isRead && CLIENT_CACHE.get(key);
   if (hit && Date.now() - hit.t < CLIENT_CACHE_MS) return Promise.resolve(hit.d);
   const ind = quiet ? () => {} : (isWrite ? busy : progress);
+  const nav = NAV;
   ind(true);
   return new Promise((resolve, reject) => {
     const attempt = (n) => {
       google.script.run
         .withSuccessHandler((s) => {
           ind(false);
+          // ผู้ใช้ย้ายไปหน้าอื่นแล้ว -> ไม่ต้องแสดงผลของหน้าเก่า (กันเขียนทับหน้าใหม่) ยกเว้นคำสั่งบันทึก
+          if (!isWrite && nav !== NAV) return;
           const r = JSON.parse(s);
           if (r.ok) {
             if (isRead) CLIENT_CACHE.set(key, { t: Date.now(), d: r.data });
             if (isWrite) CLIENT_CACHE.clear();
             return resolve(r.data);
           }
-          if (r.error === 'SESSION_EXPIRED') { storeSet('pi_token', ''); tellLauncher({ type: 'psy-logout' }); showLogin('หมดเวลาใช้งาน กรุณาเข้าสู่ระบบใหม่'); }
-          else toast(r.error, 6000);
+          if (r.error === 'SESSION_EXPIRED') {
+            // หน้า login แทนที่ทั้งหน้าแล้ว ไม่ต้องส่งข้อผิดพลาดต่อให้หน้าเดิม
+            storeSet('pi_token', ''); tellLauncher({ type: 'psy-logout' }); showLogin('หมดเวลาใช้งาน กรุณาเข้าสู่ระบบใหม่');
+            return;
+          }
+          toast(r.error, 6000);
           reject(new Error(r.error));
         })
         .withFailureHandler((e) => {
@@ -566,9 +574,11 @@ async function init() {
   if (!TOKEN) return showLogin(BOOT.error);
   $('view').innerHTML = skelCards(3);
   try {
-    ME = await call('boot', {}, true);                      // ข้อมูลผู้ใช้ + หน้าแรก ในครั้งเดียว
+    // ได้มากับหน้าเว็บแล้ว (เปิดจากหน้าทางเข้า) หรือขอจากเซิร์ฟเวอร์
+    ME = BOOT.me || await call('boot', {}, true);           // ข้อมูลผู้ใช้ + หน้าแรก ในครั้งเดียว
+    BOOT.me = null;                                         // ใช้ครั้งเดียว กด "ลองใหม่" จะขอใหม่
   } catch (e) {
-    if (e.message !== 'SESSION_EXPIRED' && !ME) {
+    if (!ME) {
       $('view').innerHTML = `<div class="center card"><h2>เชื่อมต่อไม่สำเร็จ</h2>
         <p class="muted">ตรวจอินเทอร์เน็ต แล้วกดลองใหม่</p>
         <button class="btn" onclick="init()">ลองใหม่</button></div>`;
@@ -586,7 +596,8 @@ function hideShell() {
 
 function showLogin(msg, isOk) {
   ME = null; hideShell();
-  const g = BOOT.loginUrls.google, l = BOOT.loginUrls.line;
+  // หน้าที่เปิดพร้อม session จะไม่มีลิงก์ login -> ใช้ปุ่มเริ่มใหม่ (โหลดหน้าเข้าสู่ระบบใหม่)
+  const urls = BOOT.loginUrls || {}, g = urls.google, l = urls.line, again = !BOOT.loginUrls;
   $('view').innerHTML = `
     <div class="center card">
       ${BOOT.logo ? `<img src="${esc(BOOT.logo)}" alt="โลโก้" style="width:96px;height:96px">` : ''}
@@ -595,7 +606,8 @@ function showLogin(msg, isOk) {
       ${msg ? `<div class="alert ${isOk ? 'ok' : 'err'}">${esc(msg)}</div>` : ''}
       ${g ? `<a class="login-btn" style="background:var(--blue)" href="${esc(g)}" target="_top" data-login>เจ้าหน้าที่ห้องยา: เข้าสู่ระบบด้วย Google</a>` : ''}
       ${l ? `<a class="login-btn" style="background:#06C755" href="${esc(l)}" target="_top" data-login>เจ้าหน้าที่ รพ.สต.: เข้าสู่ระบบด้วย LINE</a>` : ''}
-      ${!g && !l ? '<div class="alert warn">ยังไม่ได้ตั้งค่าการเข้าสู่ระบบ (ดูคู่มือติดตั้ง)</div>' : ''}
+      ${again ? `<a class="login-btn" style="background:var(--primary)" href="${esc(BOOT.homeUrl || BOOT.execUrl)}" target="_top">เข้าสู่ระบบอีกครั้ง</a>` : ''}
+      ${!g && !l && !again ? '<div class="alert warn">ยังไม่ได้ตั้งค่าการเข้าสู่ระบบ (ดูคู่มือติดตั้ง)</div>' : ''}
       <p class="muted">ผู้ใช้ใหม่ต้องรออนุมัติก่อนใช้งาน</p>
     </div>`;
   // ลิงก์ login มีอายุ 10 นาที ถ้าเปิดหน้าค้างไว้นานกว่านั้น ให้โหลดหน้าใหม่ก่อน
@@ -708,16 +720,21 @@ async function linkLine() {
 function startApp() {
   ['side', 'top', 'bottom'].forEach((id) => $(id).hidden = false);
   renderShell();
-  // เปิดจากการ์ด LINE -> ปฏิทินวันนี้ | รพ.สต. -> วันนี้ | ห้องยา -> หน้าแรก
-  if (BOOT.view === 'day' || BOOT.view === 'calendar') go('calendar', { openDay: today() });
-  else if (BOOT.view === 'requests') go('requests');
-  else if (ME.role === 'pcu') go('today', { initial: ME.initial });
-  else go('home', { initial: ME.initial });
+  // หน้าที่เปิดได้ตามสิทธิ์ = เมนูของผู้ใช้ + หน้าย่อยในกลุ่มเดียวกัน
+  const ok = navItems().map((i) => i.v);
+  Object.keys(GROUP).forEach((k) => { if (ok.includes(GROUP[k]) && subTabs(GROUP[k]).some((t) => t[0] === k)) ok.push(k); });
+  let saved = '';
+  try { saved = sessionStorage.getItem('pi_view') || ''; } catch (e) {}
+  // ลิงก์จากการ์ด LINE ก่อน (day = ปฏิทินวันนี้) แล้วจึงหน้าเดิมก่อนรีโหลด สุดท้ายหน้าแรก
+  const want = BOOT.view === 'day' ? 'calendar' : (BOOT.view || saved);
+  if (ok.includes(want) && want !== ok[0]) go(want, want === 'calendar' && BOOT.view ? { openDay: today() } : {});
+  else go(ok[0], { initial: ME.initial });
 }
 
 /** เปลี่ยนหน้า */
 function go(v, opt) {
-  CUR = v;
+  CUR = v; NAV++;
+  try { sessionStorage.setItem('pi_view', v); } catch (e) {}   // รีโหลดแล้วกลับหน้าเดิม
   closeModal();
   const active = GROUP[v] || v;
   document.querySelectorAll('#side [data-v], #bottom [data-v]').forEach((b) => {
@@ -736,7 +753,8 @@ function go(v, opt) {
   } else $('subnav').hidden = true;
   const views = { home: vHome, today: vToday, scan: vScan, records: vRecords, calendar: vCalendar,
     newold: vPatients, summary: vSummary, history: vHistory, requests: vRequests, settings: vSettings, report: vReport };
-  views[v](opt || {});
+  // ข้อผิดพลาดจากเซิร์ฟเวอร์แสดงบนจอแล้ว (toast / หน้า login) จึงแค่บันทึกไว้ใน console
+  Promise.resolve(views[v](opt || {})).catch((e) => console.warn(v, e && e.message));
   window.scrollTo(0, 0);
 }
 

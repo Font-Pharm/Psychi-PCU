@@ -125,13 +125,6 @@ const DEFAULT_DRUGS = [
   ['HAL', 'Haloperidol decanoate 50 mg/ml inj.', 50, 'haloperidol', 'Y']
 ];
 
-// ชื่อสถานะการฉีดภาษาไทย
-const INJ_STATUS_TH = {
-  pending: 'รอฉีด',
-  done: 'ฉีดแล้ว',
-  missed: 'ไม่มาฉีด',
-  cancelled: 'ยกเลิก'
-};
 
 // ชื่อบทบาทภาษาไทย
 const ROLE_TH = {

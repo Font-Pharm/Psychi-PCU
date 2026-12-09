@@ -50,10 +50,17 @@ function doGet(e) {
     boot.notice = String(p.n || '').slice(0, 120);
     boot.error = String(p.err || '').slice(0, 160);
   }
-  boot.loginUrls = {                                         // ลิงก์ปุ่ม login (จำหน้าที่จะเปิดหลัง login ไว้ใน state)
-    google: googleAuthUrl_(boot.view, boot.pcu),
-    line: lineAuthUrl_('login', '', boot.view, boot.pcu)
-  };
+  // มี session แล้ว -> เตรียมข้อมูลผู้ใช้และหน้าแรกมาพร้อมหน้าเว็บ (ไม่ต้องเรียกเซิร์ฟเวอร์อีกรอบ)
+  if (boot.session && boot.notice.indexOf('pending:') !== 0) {
+    const r = JSON.parse(api(boot.session, 'boot', {}));   // ตรวจสิทธิ์แบบเดียวกับทุกคำสั่ง
+    if (r.ok) boot.me = r.data;
+  }
+  if (!boot.me) {
+    boot.loginUrls = {                                       // ลิงก์ปุ่ม login (จำหน้าที่จะเปิดหลัง login ไว้ใน state)
+      google: googleAuthUrl_(boot.view, boot.pcu),
+      line: lineAuthUrl_('login', '', boot.view, boot.pcu)
+    };
+  }
   const t = HtmlService.createTemplateFromFile('Index');
   // แปลงเป็น JSON และแทน "<" กันการแทรกสคริปต์
   t.bootJson = JSON.stringify(boot).replace(/</g, '\\u003c');
@@ -806,18 +813,6 @@ const ACTIONS = {
   },
 
   // รายการที่ต้องยืนยัน: ค้างยืนยัน + กำหนดฉีดภายใน 7 วันข้างหน้า
-  pendingList: {
-    roles: ALL,
-    cacheKey: function (u, p) { return [scopePcu_(u, p.pcu), todayIso_()]; },
-    run: function (user, p) {
-      const pcu = scopePcu_(user, p.pcu);
-      const until = addDaysIso(todayIso_(), 7);
-      return readAll_('INJ').filter(function (i) {
-        return i.status === 'pending' && i.scheduledDate <= until && (!pcu || i.pcu === pcu);
-      }).sort(function (a, b) { return a.scheduledDate < b.scheduledDate ? -1 : 1; }).map(injView_);
-    }
-  },
-
   // หน้า "วันนี้": นัดวันนี้ (ทุกสถานะ) + ค้างยืนยัน + รอฉีดใน 7 วันข้างหน้า พร้อมประวัติแพ้ยา
   todayList: {
     roles: ALL,
