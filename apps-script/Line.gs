@@ -175,11 +175,33 @@ function sendDailyAlerts() {
  * แจ้งผู้ดูแลระบบที่เชื่อม LINE ว่ามีคำขอบันทึกย้อนหลังรออนุมัติ
  * (ไม่มีชื่อ/HN ผู้ป่วยในข้อความ)
  */
-function notifyAdminsRequest_(pcu) {
-  if (!prop_('LINE_CHANNEL_ACCESS_TOKEN')) return 0;
-  const ids = readAll_('USERS').filter(function (u) {
+/** ผู้ดูแลระบบที่เชื่อม LINE แล้ว (ผู้รับแจ้งเตือน) */
+function adminLineIds_() {
+  return readAll_('USERS').filter(function (u) {
     return u.role === 'admin' && u.status === 'active' && u.lineUserId;
   }).map(function (u) { return u.lineUserId; });
+}
+
+/** แจ้งผู้ดูแลระบบ: มีผู้ขอเข้าใช้งานครั้งแรก (รออนุมัติ) */
+function notifyAdminsNewUser_(nu) {
+  if (!prop_('LINE_CHANNEL_ACCESS_TOKEN')) return 0;
+  const ids = adminLineIds_();
+  if (!ids.length) return 0;
+  const n = readAll_('USERS').filter(function (u) { return u.status === 'pending'; }).length;
+  return pushLine_(ids, [{
+    type: 'text',
+    text: 'มีผู้ขอเข้าใช้งาน ' + APP_NAME + ' ครั้งแรก\n' +
+      'ชื่อ: ' + (nu.displayName || '-') + '\n' +
+      'เข้าสู่ระบบด้วย: ' + (nu.type === 'line' ? 'LINE (ผู้ใช้ รพ.สต.)' : 'Google (ห้องยา)') + '\n' +
+      'รออนุมัติทั้งหมด ' + n + ' คน\n' +
+      'อนุมัติและกำหนด รพ.สต. ได้ที่เมนู ตั้งค่า > ผู้ใช้งาน\n' +
+      appUrl_({ view: 'settings', openExternalBrowser: 1 })
+  }]);
+}
+
+function notifyAdminsRequest_(pcu) {
+  if (!prop_('LINE_CHANNEL_ACCESS_TOKEN')) return 0;
+  const ids = adminLineIds_();
   if (!ids.length) return 0;
   const n = readAll_('REQ').filter(function (r) { return r.status === 'pending'; }).length;
   return pushLine_(ids, [{

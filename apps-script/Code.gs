@@ -576,16 +576,38 @@ function cleanOutcomes_(list) {
  * ตรวจคำขอย้อนหลังทั้งชุด: กฎการจ่ายยาเดิม + ผลการฉีดของนัดที่ผ่านมา + คำขอซ้ำ
  * ใช้ทั้งตอนส่งคำขอ และตอนผู้ดูแลระบบอนุมัติ (ข้อมูลอาจเปลี่ยนระหว่างรอ)
  */
-function checkBackfill_(rec, outcomes, hideNames, exceptReqId) {
+function checkBackfill_(rec, outcomes, hideNames, exceptReqId, allowIncomplete) {
   const ctx = buildCtx_(rec);
   ctx.hideNames = hideNames;
-  const v = validateDispense(rec, ctx);
-  if (!v.errors.length) {
-    v.errors = v.errors.concat(checkOutcomes(v.computed.schedule, outcomes, ctx.today, rec.dispenseDate));
+  // ยังไม่รู้จำนวนที่จ่าย / วันนัดพบแพทย์ (ผู้ส่งไม่ต้องกรอก ผู้ดูแลระบบกรอกตอนอนุมัติ)
+  const incomplete = isIncompleteBackfill_(rec);
+  let v;
+  if (incomplete && allowIncomplete) {
+    // ตรวจช่องอื่นตามปกติ โดยใส่ค่าชั่วคราวให้ 2 ช่องที่ขาด แล้วตัดข้อความที่เกิดจากค่าชั่วคราวออก
+    const tmp = Object.assign({}, rec, {
+      qtyAmp: rec.qtyAmp === '' ? 1 : rec.qtyAmp,
+      appointmentDate: rec.appointmentDate || addDaysIso(rec.dispenseDate || ctx.today, 28)
+    });
+    v = validateDispense(tmp, ctx);
+    const tmpMsg = /amp|นัดพบแพทย์|ยาพอ|ยาไม่พอ|จำนวนที่จ่าย/;
+    v.errors = v.errors.filter(function (e) { return !tmpMsg.test(e); });
+    v.warnings = v.warnings.filter(function (e) { return !tmpMsg.test(e); });
+    v.computed = null;                                       // ยังคำนวณตารางนัดไม่ได้
+    v.incomplete = true;
+  } else {
+    v = validateDispense(rec, ctx);
+    if (!v.errors.length) {
+      v.errors = v.errors.concat(checkOutcomes(v.computed.schedule, outcomes, ctx.today, rec.dispenseDate));
+    }
   }
   if (pendingRequestFor_(rec, exceptReqId)) v.errors.push('มีคำขอย้อนหลังของรายการนี้รออนุมัติอยู่แล้ว');
   v.ctx = ctx;
   return v;
+}
+
+/** คำขอย้อนหลังที่ยังขาดจำนวนที่จ่ายหรือวันนัดพบแพทย์ */
+function isIncompleteBackfill_(rec) {
+  return rec.qtyAmp === '' || rec.qtyAmp === null || rec.qtyAmp === undefined || !rec.appointmentDate;
 }
 
 /** HN นี้มีการจ่ายยาที่ใช้งานอยู่หรือไม่ (ใช้แยกรายใหม่/รายเดิม) */
@@ -934,7 +956,8 @@ const ACTIONS = {
       const pat = readAll_('PAT').filter(function (x) { return x.hn === hn; })[0];
       if (!pat) return { found: false };
       const disps = readAll_('DISP').filter(function (d) { return d.hn === hn; });
-      if (user.role === 'pcu' && !disps.some(function (d) { return d.pcu === user.pcu; })) {
+      // ผู้ใช้ รพ.สต. ดูได้ถ้าผู้ป่วยอยู่ รพ.สต. ตัวเอง หรือเคยรับยาที่ รพ.สต. ตัวเอง
+      if (user.role === 'pcu' && pat.pcu !== user.pcu && !disps.some(function (d) { return d.pcu === user.pcu; })) {
         throw new Error('ไม่มีสิทธิ์ดูผู้ป่วยของ รพ.สต. อื่น');
       }
       const injs = readAll_('INJ').filter(function (i) { return i.hn === hn && i.status !== 'cancelled'; })
@@ -963,6 +986,57 @@ const ACTIONS = {
   },
 
   // สรุปจำนวนยาและการฉีด แยกตาม รพ.สต. (month = "2026-11" หรือว่าง = ทั้งปีงบ)
+  // ย้ายผู้ป่วยไป รพ.สต. ใหม่: ทะเบียนผู้ป่วย + นัดฉีดที่ยังไม่ถึง (ตั้งแต่วันนี้) ย้ายตาม
+  // ประวัติที่ฉีดแล้ว/ไม่มา/ค้างยืนยันก่อนวันนี้ และรายการจ่ายยาเดิม ยังอยู่ที่ รพ.สต. เดิม
+  transferPatient: {
+    roles: STAFF, run: function (user, p) {
+      const hn = normalizeHn(p.hn, HN_LENGTH);
+      const to = String(p.pcu || '').trim();
+      const note = String(p.note || '').trim().slice(0, 200);
+      const pcus = readAll_('PCU').filter(function (x) { return x.active !== 'N'; }).map(function (x) { return x.name; });
+      if (pcus.indexOf(to) < 0) throw new Error('กรุณาเลือก รพ.สต. ปลายทาง');
+      return withLock_(function () {
+        const pat = readAll_('PAT').filter(function (x) { return x.hn === hn; })[0];
+        if (!pat) throw new Error('ไม่พบผู้ป่วย HN นี้');
+        if (pat.pcu === to) throw new Error('ผู้ป่วยอยู่ รพ.สต.' + to + ' อยู่แล้ว');
+        const from = pat.pcu;
+        const t = todayIso_();
+        let moved = 0;
+        readAll_('INJ').forEach(function (i) {
+          if (i.hn !== hn || i.status !== 'pending' || i.scheduledDate < t || i.pcu === to) return;
+          update_('INJ', i._row, { pcu: to, note: (i.note ? i.note + ' | ' : '') + 'ย้ายจาก รพ.สต.' + i.pcu });
+          moved++;
+        });
+        update_('PAT', pat._row, { pcu: to, updatedAt: nowStr_() });
+        audit_(user, 'transferPatient', { hn: maskHn(hn), from: from, to: to, moved: moved, note: note });
+        return { from: from, to: to, moved: moved };
+      });
+    }
+  },
+
+  // ค้นหานัดฉีดของ HN (หน้ายืนยันการฉีด): ค้างยืนยันย้อนหลัง 90 วัน ถึงนัดล่วงหน้า 60 วัน
+  injByHn: {
+    roles: ALL, run: function (user, p) {
+      const hn = normalizeHn(p.hn, HN_LENGTH);
+      const pcu = scopePcu_(user, p.pcu);
+      const t = todayIso_();
+      const from = addDaysIso(t, -90), to = addDaysIso(t, 60);
+      const pat = readAll_('PAT').filter(function (x) { return x.hn === hn; })[0];
+      return readAll_('INJ').filter(function (i) {
+        if (i.hn !== hn || i.status === 'cancelled' || (pcu && i.pcu !== pcu)) return false;
+        return i.scheduledDate >= from && i.scheduledDate <= to;
+      }).sort(function (a, b) { return a.scheduledDate < b.scheduledDate ? -1 : 1; })
+        .map(function (i) { const v = injView_(i); v.allergy = pat ? pat.allergy : ''; return v; });
+    }
+  },
+
+  // แดชบอร์ดและรายงาน (Report.gs)
+  report: {
+    roles: ALL,
+    cacheKey: function (u, p) { return [scopePcu_(u, p.pcu), p.fy || '', todayIso_()]; },
+    run: function (user, p) { return reportData_(user, p); }
+  },
+
   summary: {
     roles: ALL,
     cacheKey: function (u, p) { return [scopePcu_(u, p.pcu), p.fy, p.month]; },
@@ -1024,7 +1098,9 @@ const ACTIONS = {
     roles: ALL, run: function (user, p) {
       const rec = normalizeRec_(p.rec);
       if (user.role === 'pcu') rec.pcu = user.pcu;           // รพ.สต. ส่งได้เฉพาะของตัวเอง
-      const v = checkBackfill_(rec, cleanOutcomes_(p.outcomes), user.role === 'pcu');
+      // ผู้ดูแลระบบตรวจคำขอเดิม (reqId) = ไม่นับคำขอนั้นเป็นคำขอซ้ำ
+      const reqId = user.role === 'admin' ? String(p.reqId || '') : '';
+      const v = checkBackfill_(rec, cleanOutcomes_(p.outcomes), user.role === 'pcu', reqId, !reqId);
       // รอบแรกยังไม่ได้ระบุผล -> ไม่ต้องแสดงข้อผิดพลาดเรื่องผลการฉีด
       if (p.skipOutcomes) v.errors = v.errors.filter(function (e) { return !/ผลการฉีด|ฉีดจริง/.test(e); });
       delete v.ctx;
@@ -1039,9 +1115,12 @@ const ACTIONS = {
       const rec = normalizeRec_(p.rec);
       if (user.role === 'pcu') rec.pcu = user.pcu;
       const reason = String(p.reason || '').trim().slice(0, 300);
-      const outcomes = cleanOutcomes_(p.outcomes);
+      // ผลการฉีดไม่บังคับ: ส่งเฉพาะนัดที่ผู้ส่งเลือกผลไว้ ที่เหลือผู้ดูแลระบบกรอกตอนอนุมัติ
+      const outcomes = cleanOutcomes_(p.outcomes).filter(function (o) { return o.status; });
       const id = withLock_(function () {
-        const v = checkBackfill_(rec, outcomes, user.role === 'pcu');
+        const v = checkBackfill_(rec, outcomes, user.role === 'pcu', '', true);
+        // ผลการฉีดที่ยังไม่ครบ ไม่ถือเป็นข้อผิดพลาดตอนส่ง
+        v.errors = v.errors.filter(function (e) { return !/ระบุผลการฉีด/.test(e); });
         if (!reason) v.errors.push('กรุณาระบุเหตุผลที่ต้องบันทึกย้อนหลัง');
         if (v.errors.length) throw new Error(v.errors.join(' | '));
         if (v.warnings.length && !p.ack) throw new Error('กรุณาติ๊กยืนยันคำเตือนก่อนส่งคำขอ');
@@ -1076,8 +1155,8 @@ const ACTIONS = {
           reviewedAt: r.reviewedAt, reviewNote: r.reviewNote, rec: pl.rec, outcomes: pl.outcomes
         };
         if (isAdmin && r.status === 'pending') {               // ตรวจซ้ำกับข้อมูลปัจจุบัน
-          const v = checkBackfill_(normalizeRec_(pl.rec), cleanOutcomes_(pl.outcomes), false, r.id);
-          out.check = { errors: v.errors, warnings: v.warnings, computed: v.computed };
+          const v = checkBackfill_(normalizeRec_(pl.rec), cleanOutcomes_(pl.outcomes), false, r.id, true);
+          out.check = { errors: v.errors, warnings: v.warnings, incomplete: !!v.incomplete };
         }
         return out;
       });
@@ -1098,16 +1177,27 @@ const ACTIONS = {
         let dispenseId = '';
         if (decision === 'approved') {
           const pl = JSON.parse(r.payload || '{}');
+          // ผู้ดูแลระบบกรอก/แก้: จำนวนที่จ่าย วันนัดพบแพทย์ และผลการฉีด (วันที่ฉีดจริง)
+          const fix = p.rec || {};
+          ['qtyAmp', 'appointmentDate'].forEach(function (k) {
+            if (fix[k] !== undefined && fix[k] !== '') pl.rec[k] = fix[k];
+          });
+          if (Array.isArray(p.outcomes)) pl.outcomes = p.outcomes;
           const rec = normalizeRec_(pl.rec);
           const outcomes = cleanOutcomes_(pl.outcomes);
+          if (isIncompleteBackfill_(rec)) {
+            return { done: false, errors: ['กรุณากรอกจำนวนที่จ่าย (amp) และวันนัดพบแพทย์ก่อนอนุมัติ'], warnings: [] };
+          }
           const v = checkBackfill_(rec, outcomes, false, r.id);   // ตรวจกับข้อมูลล่าสุดอีกครั้ง
           if (v.errors.length) return { done: false, errors: v.errors, warnings: v.warnings };
           if (v.warnings.length && !p.ack) return { done: false, needAck: true, errors: [], warnings: v.warnings };
           dispenseId = createDispense_(rec, v.ctx, v,
             r.submittedBy + ' (ย้อนหลัง อนุมัติโดย ' + user.displayName + ')', outcomes);
+          r.payload = JSON.stringify({ rec: rec, outcomes: outcomes });   // เก็บข้อมูลที่ผู้ดูแลกรอกเพิ่มไว้ด้วย
         }
         update_('REQ', r._row, {
-          status: decision, reviewedBy: user.displayName, reviewedAt: nowStr_(), reviewNote: note, dispenseId: dispenseId
+          status: decision, reviewedBy: user.displayName, reviewedAt: nowStr_(), reviewNote: note, dispenseId: dispenseId,
+          payload: r.payload
         });
         audit_(user, 'reviewRequest', { id: r.id, decision: decision, dispenseId: dispenseId });
         return { done: true, dispenseId: dispenseId };
@@ -1125,11 +1215,12 @@ const ACTIONS = {
 
   // ===== ผู้ดูแลระบบ =====
   listUsers: {
-    roles: ADMIN, run: function () {
+    roles: ADMIN, run: function (user) {
       return readAll_('USERS').map(function (u) {
         return {
           uid: u.uid, type: u.type, email: u.email, displayName: u.displayName, role: u.role,
-          pcu: u.pcu, status: u.status, lineLinked: !!u.lineUserId, createdAt: u.createdAt, lastLogin: u.lastLogin
+          pcu: u.pcu, status: u.status, lineLinked: !!u.lineUserId, createdAt: u.createdAt, lastLogin: u.lastLogin,
+          self: u.uid === user.uid                              // แถวของตัวเอง (ห้ามลบ/ลดสิทธิ์)
         };
       });
     }
@@ -1139,12 +1230,29 @@ const ACTIONS = {
       if (['admin', 'pharmacy', 'pcu'].indexOf(p.role) < 0) throw new Error('บทบาทไม่ถูกต้อง');
       if (['active', 'pending', 'disabled'].indexOf(p.status) < 0) throw new Error('สถานะไม่ถูกต้อง');
       if (p.role === 'pcu' && !p.pcu) throw new Error('ผู้ใช้ รพ.สต. ต้องเลือก รพ.สต.');
-      if (p.uid === user.uid && p.role !== 'admin') throw new Error('ไม่สามารถลดสิทธิ์ตัวเองได้');
+      if (p.uid === user.uid && (p.role !== 'admin' || p.status !== 'active')) throw new Error('ไม่สามารถลดสิทธิ์หรือปิดใช้งานบัญชีตัวเองได้');
+      const name = String(p.displayName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       return withLock_(function () {
         const u = readAll_('USERS').filter(function (x) { return x.uid === p.uid; })[0];
         if (!u) throw new Error('ไม่พบผู้ใช้');
-        update_('USERS', u._row, { role: p.role, pcu: p.role === 'pcu' ? p.pcu : '', status: p.status });
-        audit_(user, 'updateUser', { uid: p.uid, role: p.role, pcu: p.pcu, status: p.status });
+        const upd = { role: p.role, pcu: p.role === 'pcu' ? p.pcu : '', status: p.status };
+        if (name && name !== u.displayName) { upd.displayName = name; upd.nameSet = 'Y'; }   // แก้ชื่อที่แสดง
+        update_('USERS', u._row, upd);
+        audit_(user, 'updateUser', { uid: p.uid, role: p.role, pcu: p.pcu, status: p.status, name: upd.displayName || '' });
+        return true;
+      });
+    }
+  },
+  // ลบผู้ใช้ออกจากรายชื่อ (ผู้ที่ไม่ได้ใช้งานแล้ว) — ข้อมูลที่เคยบันทึกยังอยู่ครบพร้อมชื่อผู้บันทึก
+  deleteUser: {
+    roles: ADMIN, run: function (user, p) {
+      if (p.uid === user.uid) throw new Error('ไม่สามารถลบบัญชีตัวเองได้');
+      return withLock_(function () {
+        const u = readAll_('USERS').filter(function (x) { return x.uid === p.uid; })[0];
+        if (!u) throw new Error('ไม่พบผู้ใช้ (อาจถูกลบไปแล้ว)');
+        sh_('USERS').deleteRow(u._row);                      // ลบทั้งแถว -> เข้าระบบด้วย session เดิมไม่ได้ทันที
+        touch_('USERS');
+        audit_(user, 'deleteUser', { uid: u.uid, name: u.displayName, type: u.type, role: u.role, pcu: u.pcu });
         return true;
       });
     }

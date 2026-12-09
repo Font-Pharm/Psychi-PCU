@@ -94,7 +94,8 @@ const SHEETS = {
     name: 'Users',
     headers: ['uid', 'type', 'email', 'lineUserId', 'displayName', 'role', 'pcu',
       'status', 'createdAt', 'lastLogin',
-      'tokenVer']                                             // เพิ่มเลขนี้ = ออกจากระบบทุกเครื่อง
+      'tokenVer',                                             // เพิ่มเลขนี้ = ออกจากระบบทุกเครื่อง
+      'nameSet']                                              // Y = ผู้ดูแลระบบตั้งชื่อเอง (login ไม่ทับชื่อ)
   },
   // คำขอบันทึกย้อนหลัง (รอผู้ดูแลระบบอนุมัติ)
   REQ: {

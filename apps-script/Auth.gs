@@ -153,12 +153,15 @@ function exchangeLine_(code) {
 
 /** หา/สร้างผู้ใช้ในชีต Users */
 function upsertUser_(ident) {
-  return withLock_(function () {
+  const nu = withLock_(function () {
     const u = readAll_('USERS').filter(function (x) { return x.uid === ident.uid; })[0];
     const now = nowStr_();
     if (u) {
-      update_('USERS', u._row, { lastLogin: now, displayName: ident.name });
-      u.displayName = ident.name;
+      // ชื่อที่ผู้ดูแลระบบแก้ไว้ (nameSet = Y) ไม่ถูกทับด้วยชื่อ LINE/Google
+      const upd = { lastLogin: now };
+      if (u.nameSet !== 'Y') { upd.displayName = ident.name; u.displayName = ident.name; }
+      update_('USERS', u._row, upd);
+      u._existing = true;
       return u;
     }
     const admins = prop_('ADMIN_EMAILS').toLowerCase().split(',').map(function (s) { return s.trim(); });
@@ -172,6 +175,12 @@ function upsertUser_(ident) {
     audit_(nu, 'newUser', { type: nu.type });
     return nu;
   });
+  // ผู้ใช้ใหม่ที่รออนุมัติ -> แจ้งผู้ดูแลระบบทาง LINE (ส่งไม่ได้ก็ไม่กระทบการเข้าสู่ระบบ)
+  if (!nu._existing && nu.status === 'pending') {
+    try { notifyAdminsNewUser_(nu); } catch (e) { console.error('notifyNewUser', e); }
+  }
+  delete nu._existing;
+  return nu;
 }
 
 /** เชื่อม LINE เข้ากับบัญชี Google ของห้องยา (เพื่อรับแจ้งเตือน) */
