@@ -222,6 +222,32 @@ function archiveOldCycles_(todayIso) {
   });
 }
 
+/**
+ * ตัดนัดที่ค้างยืนยันนานเกิน MISSED_CUT_DAYS วัน เป็น "ไม่มาฉีด" (เรียกทุกเช้าจาก sendDailyAlerts)
+ * เช่น นัด 1 พ.ย. ยังไม่ยืนยัน -> เช้าวันที่ 2 ธ.ค. เปลี่ยนเป็นไม่มาฉีด
+ * ถ้าภายหลังพบว่าฉีดจริง ยังแก้เป็น "ฉีดแล้ว" ได้ตามปกติ
+ * คืนค่า จำนวนนัดที่ถูกตัด
+ */
+function autoMissOverdue_(todayIso) {
+  const cut = addDaysIso(todayIso || todayIso_(), -MISSED_CUT_DAYS);
+  const due = readAll_('INJ').filter(function (i) { return i.status === 'pending' && i.scheduledDate < cut; });
+  if (!due.length) return 0;
+  return withLock_(function () {
+    const now = nowStr_();
+    let n = 0;
+    readAll_('INJ').forEach(function (i) {                   // อ่านใหม่ใน lock กันชนกับคนที่กำลังยืนยัน
+      if (i.status !== 'pending' || i.scheduledDate >= cut) return;
+      update_('INJ', i._row, {
+        status: 'missed', confirmedBy: 'ระบบ', confirmedAt: now,
+        note: (i.note ? i.note + ' | ' : '') + 'ระบบตัดอัตโนมัติ: เลยนัดเกิน ' + MISSED_CUT_DAYS + ' วัน'
+      });
+      n++;
+    });
+    if (n) { bumpDataVersion_(); audit_({ uid: 'system', displayName: 'ระบบ' }, 'autoMissed', { count: n, before: cut }); }
+    return n;
+  });
+}
+
 /** เขียนแท็บใหม่ทั้งแท็บ เหลือเฉพาะแถวที่ keep() = true (แถวท้ายที่เหลือถูกล้างเป็นค่าว่าง) */
 function keepRows_(key, rows, keep) {
   const headers = SHEETS[key].headers;
@@ -1082,6 +1108,15 @@ const ACTIONS = {
       if (!pcu) throw new Error('กรุณาเลือก รพ.สต.');
       const r = buildInjectionPdf_(pcu, String(p.date || todayIso_()));
       audit_(user, 'pdf', { pcu: pcu, date: p.date });
+      return r;
+    }
+  },
+
+  // ส่งออกรายงานแดชบอร์ด (PDF / Word) — Report.gs
+  exportReport: {
+    roles: ALL, run: function (user, p) {
+      const r = buildReportDoc_(user, p);
+      audit_(user, 'exportReport', { fy: p.fy, pcu: scopePcu_(user, p.pcu), format: p.format });
       return r;
     }
   },

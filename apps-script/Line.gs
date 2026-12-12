@@ -137,6 +137,8 @@ function sendDailyAlerts() {
   const rotated = rotateAuditLog_();                     // แยก AuditLog เก่าออก ถ้าใหญ่เกิน
   let archived = 0;
   try { archived = archiveOldCycles_(); } catch (e) { Logger.log('ย้ายข้อมูลเก็บถาวรไม่สำเร็จ: ' + e.message); }
+  let cutMissed = 0;
+  try { cutMissed = autoMissOverdue_(); } catch (e) { Logger.log('ตัดนัดค้างเป็นไม่มาฉีดไม่สำเร็จ: ' + e.message); }
   const today = todayIso_();
   const since = addDaysIso(today, -OVERDUE_LOOKBACK_DAYS);
   const per = {};
@@ -167,6 +169,7 @@ function sendDailyAlerts() {
   if (!/\/exec$/.test(redirectUri_())) msg += ' | คำเตือน: ยังไม่ได้ตั้ง REDIRECT_URI ลิงก์ในการ์ด LINE อาจเปิดไม่ได้';
   if (rotated) msg += ' | แยก AuditLog เก่าเป็นแท็บใหม่แล้ว';
   if (archived) msg += ' | ย้ายข้อมูลปีงบเก่าไปแท็บเก็บถาวร ' + archived + ' รอบ';
+  if (cutMissed) msg += ' | ตัดนัดที่เลยเกิน ' + MISSED_CUT_DAYS + ' วันเป็นไม่มาฉีด ' + cutMissed + ' นัด';
   audit_(null, 'dailyAlert', msg);
   return msg;
 }

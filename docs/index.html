@@ -143,14 +143,14 @@ window.addEventListener('message', (e) => {
   if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
   const m = e.data || {};
   if (m.type === 'psy-logout') store.set('');                // ออกจากระบบ / หมดเวลา
-  if (m.type === 'psy-download' && m.base64) saveFile(m.fileName || 'file.pdf', m.base64);
+  if (m.type === 'psy-download' && m.base64) saveFile(m.fileName || 'file.pdf', m.base64, m.mime);
 });
 
 /** บันทึกไฟล์ PDF ที่ระบบส่งมา */
-function saveFile(name, b64) {
+function saveFile(name, b64, mime) {
   const bin = atob(b64); const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+  const url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/pdf' }));
   const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
