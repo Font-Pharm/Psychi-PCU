@@ -109,6 +109,7 @@
     .b-pending { background: var(--blue-l); color: var(--blue-d); }
     .b-done { background: var(--primary-l); color: var(--primary-t); }
     .b-missed { background: var(--err-l); color: var(--err-t); }
+    td.nw { white-space: nowrap; }
     .b-overdue { background: var(--warn-l); color: var(--warn-t); }
     .b-cancelled { background: #ECEFF1; color: #455A64; }
     .b-new { background: var(--new-l); color: var(--new); }
@@ -536,6 +537,7 @@ function pcuOptions(sel, allLabel) {
 /** ป้ายสถานะการฉีด (เลยวันนัดแต่ยังไม่ยืนยัน = สีส้ม) */
 function stBadge(i) {
   if (i.status === 'pending' && i.scheduledDate < today()) return '<span class="badge b-overdue">ค้างยืนยัน</span>';
+  if (i.auto) return '<span class="badge b-missed" title="ค้างยืนยันเกิน 30 วันหลังวันนัด แก้ไขได้">ไม่มาฉีด · ระบบตัด</span>';
   return `<span class="badge b-${i.status}">${ST_TH[i.status] || i.status}</span>`;
 }
 /** ชื่อยาแบบสั้น "Fluphenazine decanoate" */
@@ -846,7 +848,7 @@ async function vToday(opt) {
     <div class="pdone ${i.status === 'missed' ? 'missed' : ''}">
       <span class="ok">${icon(i.status === 'missed' ? 'x' : 'check', 20)}</span>
       <div class="grow"><div style="font-weight:600">${esc(i.name)}</div>
-        <div class="muted">${i.status === 'missed' ? 'ไม่มาฉีด' : 'ฉีดแล้ว ' + thd(i.actualDate)}${where(i)}</div></div>
+        <div class="muted">${i.status === 'missed' ? 'ไม่มาฉีด' + (i.auto ? ' (ระบบตัด เลยนัดเกิน 30 วัน)' : '') : 'ฉีดแล้ว ' + thd(i.actualDate)}${where(i)}</div></div>
       <button class="linkbtn" data-act="sheet" data-id="${esc(i.id)}">แก้ไข</button>
     </div>`;
   const upRow = (i) => `
@@ -1381,13 +1383,17 @@ function vHistory(opt) {
       <div class="stat">ฉีดแล้วทั้งหมด<b>${r.totalDone} ครั้ง</b></div>
       ${r.allergy ? `<div class="alert err">แพ้ยา: ${esc(r.allergy)}</div>` : ''}
       ${ME.role !== 'pcu' ? `<button class="btn ghost" id="h_move" style="margin-top:10px">${icon('move', 20)} ย้าย รพ.สต.</button>` : ''}</div>
-      <div class="card tw"><h2>ไทม์ไลน์การฉีด</h2><table><tr><th>ครั้งที่ (ต่อเนื่อง)</th><th>ครั้งที่ (รอบจ่ายยา)</th><th>วันนัด</th><th>วันฉีดจริง</th><th>ยา</th><th>สถานะ</th></tr>
-      ${r.timeline.map((i) => `<tr><td>${i.lifetimeNo || '-'}</td><td>${esc(i.cycleNo)}</td><td>${thd(i.scheduledDate)}</td><td>${thd(i.actualDate) || '-'}</td>
-      <td>${esc(shortDrug(i.drugName))} ${esc(i.doseMg)} mg</td><td>${stBadge(i)}</td></tr>`).join('')}</table></div>
+      <div class="card tw"><h2>ไทม์ไลน์การฉีด</h2><table><tr><th>วันนัด</th><th>ฉีดจริง</th><th>สถานะ</th><th>ยา</th><th title="ครั้งที่ต่อเนื่องทั้งหมด">สะสม</th><th title="ครั้งที่ในรอบจ่ายยา">รอบ</th></tr>
+      ${r.timeline.map((i) => `<tr><td class="nw">${thd(i.scheduledDate)}</td><td class="nw">${thd(i.actualDate) || '-'}</td>
+      <td>${stBadge(i)}
+        ${ME.role !== 'pcu' || i.pcu === ME.pcu ? `<button class="linkbtn" style="display:block" data-edit="${esc(i.id)}">${i.status === 'pending' ? 'ยืนยัน' : 'แก้ไข'}</button>` : ''}</td>
+      <td>${esc(shortDrug(i.drugName).split(' ')[0])} ${esc(i.doseMg)} mg</td><td>${i.lifetimeNo || '-'}</td><td>${esc(i.cycleNo)}</td></tr>`).join('')}</table></div>
       <div class="card tw"><h2>ประวัติการจ่ายยา</h2><table><tr><th>วันจ่าย</th><th>รพ.สต.</th><th>ยา</th><th>วันที่ฉีด</th><th>จ่าย (amp)</th><th>นัดแพทย์</th><th>สถานะ</th></tr>
       ${r.dispenses.map((d) => `<tr><td>${thd(d.dispenseDate)}</td><td>${esc(d.pcu)}</td><td>${esc(shortDrug(d.drugName))} ${esc(d.doseMg)} mg</td>
       <td>${esc(d.days)}</td><td>${esc(d.qtyAmp)}</td><td>${thd(d.appointmentDate)}</td><td>${d.status === 'active' ? 'ใช้งาน' : 'ยกเลิก'}</td></tr>`).join('')}</table></div>`;
     if ($('h_move')) $('h_move').onclick = () => openTransfer(r, load);
+    $('h_out').querySelectorAll('[data-edit]').forEach((b) => b.onclick = () =>
+      openConfirm(Object.assign({ allergy: r.allergy }, r.timeline.find((x) => x.id === b.dataset.edit)), load));
   };
   $('h_go').onclick = load;
   bindHn($('h_hn'));

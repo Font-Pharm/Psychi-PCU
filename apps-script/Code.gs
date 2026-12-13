@@ -658,7 +658,8 @@ function injView_(i) {
   return {
     id: i.id, dispenseId: i.dispenseId, pcu: i.pcu, hn: i.hn, name: i.name,
     drugName: i.drugName, doseMg: i.doseMg, ampPerDose: i.ampPerDose, cycleNo: i.cycleNo,
-    scheduledDate: i.scheduledDate, status: i.status, actualDate: i.actualDate, note: i.note
+    scheduledDate: i.scheduledDate, status: i.status, actualDate: i.actualDate, note: i.note,
+    auto: i.status === 'missed' && i.confirmedBy === 'ระบบ'   // ระบบตัดเกิน MISSED_CUT_DAYS วัน
   };
 }
 
@@ -920,7 +921,9 @@ const ACTIONS = {
           if (d && actual < d.dispenseDate) throw new Error('วันที่ฉีดจริงต้องไม่ก่อนวันจ่ายยา (' + thaiDate(d.dispenseDate) + ')');
         }
         update_('INJ', i._row, {
-          status: status, actualDate: actual, note: String(p.note || '').slice(0, 200),
+          status: status, actualDate: actual,
+          // แก้ย้อนหลังจากที่ระบบตัด: ลบข้อความระบบออก ไม่ให้ค้างในรายการที่ฉีดแล้ว
+          note: (status === 'missed' ? String(p.note || '') : String(p.note || '').replace(/\s*\|?\s*ระบบตัดอัตโนมัติ: [^|]*/, '').trim()).slice(0, 200),
           confirmedBy: status === 'pending' ? '' : user.displayName,
           confirmedAt: status === 'pending' ? '' : nowStr_()
         });
