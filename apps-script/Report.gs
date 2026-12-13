@@ -125,12 +125,13 @@ function reportData_(user, p) {
 
   // ---------- 4) อัตราการฉีดของแต่ละ รพ.สต. (นัดในปีงบที่ถึงกำหนดแล้ว) ----------
   const rateMap = {};
+  const cutIso = addDaysIso(today, -MISSED_CUT_DAYS);       // ค้างยืนยันเกินนี้ นับเป็นไม่มาฉีดทันที ไม่ต้องรองานตอนเช้า
   injs.forEach(function (i) {
     if (!inPcu(i.pcu) || String(i.fiscalYear) !== fy || i.scheduledDate > today) return;
     const r = rateMap[i.pcu] || (rateMap[i.pcu] = { pcu: i.pcu, due: 0, done: 0, missed: 0, overdue: 0 });
     r.due++;
     if (i.status === 'done') r.done++;
-    else if (i.status === 'missed') r.missed++;
+    else if (i.status === 'missed' || i.scheduledDate < cutIso) r.missed++;
     else r.overdue++;                                        // ถึงวันนัดแล้ว ยังไม่ยืนยัน
   });
   const rate = Object.keys(rateMap).map(function (n) {
@@ -190,7 +191,7 @@ function reportData_(user, p) {
   return {
     fy: fy, curFy: curFy, pcu: pcu, today: today, months: months, drugs: drugs,
     patients: patients, amps: amps, stock: { total: stockTotal, rows: stockRows },
-    rate: rate, missed: missed, missedDays: MISSED_DAYS,
+    rate: rate, missed: missed, missedDays: MISSED_DAYS, cutDays: MISSED_CUT_DAYS,
     years: fyList.map(function (y) { return { fy: y, drugs: years[y] || {} }; })
   };
 }
@@ -336,7 +337,7 @@ function buildReportDoc_(user, p) {
         return [String(k + 1), r.pcu, nf(r.due), nf(r.done), nf(r.missed), nf(r.overdue), r.pct.toFixed(1)];
       }) : [['-', 'ยังไม่มีนัดที่ถึงกำหนด', '-', '-', '-', '-', '-']]),
     [1.4, 3.6, 2.4, 2, 2, 2.4, 2.2], [true, false, true, true, true, true, true], false);
-    note('ร้อยละ = ฉีดแล้ว ÷ นัดที่ถึงกำหนดแล้วในปีงบประมาณ × 100 เรียงจากมากไปน้อย');
+    note('ร้อยละ = ฉีดแล้ว ÷ นัดที่ถึงกำหนดแล้วในปีงบประมาณ × 100 เรียงจากมากไปน้อย / ไม่มา รวมนัดที่ค้างยืนยันเกิน ' + d.cutDays + ' วันนับจากวันนัด');
 
     // ---- 7. ไม่ได้ฉีดยาเกิน 60 วัน ----
     head('7. ผู้ป่วยที่ไม่ได้ฉีดยาเกิน ' + d.missedDays + ' วัน');

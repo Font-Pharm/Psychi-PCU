@@ -1616,44 +1616,6 @@ const PAT_COLOR = { nw: '#0B9488', old: '#1D64B0' };       // รายใหม
 const nf = (n) => Number(n || 0).toLocaleString('th-TH');
 const mShort = (ym) => TH_M[Number(ym.slice(5, 7)) - 1];   // "2026-11" -> "พ.ย."
 
-/** กราฟเส้น SVG: labels = แกน x, series = [{name, color, values}] ชี้/แตะเพื่อดูค่าทุกเส้นของจุดนั้น */
-function lineChart(el, labels, series, unit) {
-  // วาดตามความกว้างจริงของจอ ตัวอักษรจึงไม่หดเล็กบนมือถือ
-  const W = Math.max(300, Math.min(760, el.clientWidth || 640)), H = W < 500 ? 220 : 240, L = 40, R = W < 500 ? 92 : 106, T = 14, B = 30;
-  // ค่า null = เดือนที่ยังมาไม่ถึง (ไม่วาด ไม่ใช่ 0)
-  const max = Math.max(1, ...series.flatMap((s) => s.values.filter((v) => v !== null)));
-  const step = niceStep(max);
-  const top = Math.ceil(max / step) * step;
-  const lastK = (s) => { let k = s.values.length - 1; while (k > 0 && s.values[k] === null) k--; return k; };
-  const x = (k) => L + (labels.length === 1 ? (W - L - R) / 2 : k * (W - L - R) / (labels.length - 1));
-  const y = (v) => T + (H - T - B) * (1 - v / top);
-  let g = '';
-  for (let v = 0; v <= top; v += step) {
-    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 8}" y="${y(v) + 4}" class="axis" text-anchor="end">${nf(v)}</text>`;
-  }
-  labels.forEach((l, k) => { g += `<text x="${x(k)}" y="${H - 8}" class="axis" text-anchor="middle">${esc(l)}</text>`; });
-  // ป้ายชื่อเส้นที่ปลายขวา (เลื่อนไม่ให้ทับกัน)
-  const ends = series.map((s) => ({ s, k: lastK(s), y: y(s.values[lastK(s)] || 0) })).sort((a, b) => a.y - b.y);
-  ends.forEach((e, k) => { if (k && e.y - ends[k - 1].y < 16) e.y = ends[k - 1].y + 16; });
-  series.forEach((s) => {
-    const pts = s.values.map((v, k) => v === null ? null : `${x(k)},${y(v)}`).filter(Boolean).join(' ');
-    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s.values.forEach((v, k) => { if (v !== null) g += `<circle cx="${x(k)}" cy="${y(v)}" r="3.5" fill="${s.color}" stroke="#fff" stroke-width="2"/>`; });
-  });
-  // ชื่อเส้นต่อท้ายจุดสุดท้ายที่มีข้อมูล
-  ends.forEach((e) => { g += `<text x="${x(e.k) + 10}" y="${e.y + 4}" class="endlbl">${esc(e.s.name)}</text>`; });
-  g += `<line id="xh" class="xhair" y1="${T}" y2="${H - B}" x1="0" x2="0" style="display:none"/>`;
-  // พื้นที่ชี้: กว้างทั้งช่วงของแต่ละเดือน (ใหญ่กว่าจุด กดบนมือถือง่าย)
-  const half = labels.length > 1 ? (W - L - R) / (labels.length - 1) / 2 : (W - L - R) / 2;
-  labels.forEach((l, k) => { g += `<rect class="hit" data-k="${k}" x="${x(k) - half}" y="${T}" width="${half * 2}" height="${H - T - B}" fill="transparent"/>`; });
-  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟเส้น ${series.map((s) => s.name).join(', ')}">${g}</svg><div class="tip" hidden></div></div>`;
-  bindTip(el, (k) => {
-    el.querySelector('#xh').setAttribute('x1', x(k)); el.querySelector('#xh').setAttribute('x2', x(k));
-    el.querySelector('#xh').style.display = '';
-    return `<b>${esc(labels[k])}</b>` + series.map((s) => `<div><i style="background:${s.color}"></i>${esc(s.name)} <b>${s.values[k] === null ? 'ยังไม่ถึง' : nf(s.values[k])}</b> ${s.values[k] === null ? '' : unit}</div>`).join('');
-  }, () => { el.querySelector('#xh').style.display = 'none'; });
-}
-
 /** กราฟแท่งซ้อน 2 ชั้น (รายใหม่ล่าง / รายเดิมบน) เว้นช่อง 2px ระหว่างชั้น */
 function stackChart(el, labels, parts, unit) {
   const W = Math.max(300, Math.min(760, el.clientWidth || 640)), H = 220, L = 36, R = 6, T = 14, B = 30;
@@ -1684,6 +1646,42 @@ function stackChart(el, labels, parts, unit) {
   el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟแท่ง ${parts.map((p) => p.name).join(' และ ')}">${g}</svg><div class="tip" hidden></div></div>`;
   bindTip(el, (k) => `<b>${esc(labels[k])}</b>` + parts.map((p) => `<div><i style="background:${p.color}"></i>${esc(p.name)} <b>${nf(p.values[k])}</b> ${unit}</div>`).join('') + `<div>รวม <b>${nf(totals[k])}</b> ${unit}</div>`);
 }
+/** กราฟแท่งคู่ต่อเดือน: แท่งซ้าย = จ่ายออก (สีเต็ม), แท่งขวา = ฉีดแล้ว (สีอ่อน) แต่ละแท่งซ้อนตามยา
+ *  groups = [{name, light, parts:[{name,color,values}]}] */
+function pairChart(el, labels, groups, unit) {
+  const W = Math.max(300, Math.min(760, el.clientWidth || 640)), H = 240, L = 40, R = 6, T = 16, B = 44;
+  const tot = (g, k) => g.parts.reduce((a, p) => a + (p.values[k] || 0), 0);
+  const max = Math.max(1, ...labels.flatMap((_, k) => groups.map((g) => tot(g, k))));
+  const step = niceStep(max), top = Math.ceil(max / step) * step;
+  const slot = (W - L - R) / labels.length;
+  const bw = Math.min(22, slot * 0.36), gap = 2;
+  const cx = (k) => L + (k + 0.5) * slot;
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const sub = slot >= 34;                                   // จอแคบ: ไม่พิมพ์ จ/ฉ ใต้แท่ง ดูสีอ่อน/เข้มแทน
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 8}" y="${y(v) + 4}" class="axis" text-anchor="end">${nf(v)}</text>`;
+  labels.forEach((l, k) => {
+    groups.forEach((grp, j) => {
+      const x0 = cx(k) + (j === 0 ? -bw - gap / 2 : gap / 2);
+      let base = 0;
+      grp.parts.forEach((p, q) => {
+        const v = p.values[k];
+        if (!v) return;
+        const y1 = y(base + v), h = Math.max(1, y(base) - y1 - (base ? 2 : 0));
+        const isTop = grp.parts.slice(q + 1).every((o) => !o.values[k]);
+        const op = grp.light ? ' fill-opacity="0.45"' : '';
+        g += isTop ? `<path d="${roundTop(x0, y1, bw, h)}" fill="${p.color}"${op}/>` : `<rect x="${x0}" y="${y1}" width="${bw}" height="${h}" fill="${p.color}"${op}/>`;
+        base += v;
+      });
+      if (sub) g += `<text x="${x0 + bw / 2}" y="${H - B + 14}" class="axis" text-anchor="middle">${grp.short}</text>`;
+    });
+    g += `<text x="${cx(k)}" y="${H - 10}" class="axis" text-anchor="middle">${esc(l)}</text>`;
+    g += `<rect class="hit" data-k="${k}" x="${cx(k) - slot / 2}" y="${T}" width="${slot}" height="${H - T - B}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟแท่ง ${groups.map((x) => x.name).join(' และ ')} แยกตามยา">${g}</svg><div class="tip" hidden></div></div>`;
+  bindTip(el, (k) => `<b>${esc(labels[k])}</b>` + groups.map((grp) => `<div style="margin-top:4px"><b>${esc(grp.name)}</b> รวม <b>${nf(tot(grp, k))}</b> ${unit}</div>` +
+    grp.parts.map((p) => `<div><i style="background:${p.color};opacity:${grp.light ? 0.45 : 1}"></i>${esc(p.name)} <b>${nf(p.values[k])}</b></div>`).join('')).join(''));
+}
 function roundTop(x, y, w, h) {                              // แท่งมุมบนมน 4px ฐานตรง
   const r = Math.min(4, h, w / 2);
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
@@ -1710,7 +1708,7 @@ function bindTip(el, html, off) {
   box.addEventListener('mouseleave', () => { tip.hidden = true; if (off) off(); });
 }
 
-let REPORT_STATE = { fy: '', pcu: '', trendKind: 'used', trendScale: 'month' };
+let REPORT_STATE = { fy: '', pcu: '', trendScale: 'month' };
 
 /** ส่งออกรายงาน: ส่งภาพกราฟที่วาดอยู่บนจอไปด้วย ตัวเลขทั้งหมดเซิร์ฟเวอร์คำนวณเอง */
 async function exportReport(format) {
@@ -1719,7 +1717,7 @@ async function exportReport(format) {
   let charts = {};
   try {
     charts = { pat: await chartPng($('ch_pat')), trend: await chartPng($('ch_trend')) };
-    if (charts.trend) charts.trend.caption = (st.trendKind === 'used' ? 'จำนวนยาที่ฉีดแล้ว' : 'จำนวนยาที่จ่ายออก') +
+    if (charts.trend) charts.trend.caption = 'จำนวนยาที่จ่ายออก (แท่งเข้ม) และฉีดแล้ว (แท่งอ่อน)' +
       (st.trendScale === 'month' ? ' รายเดือน' : ' รายปีงบประมาณ') + ' (amp)';
   } catch (e) { console.warn('chart image', e); }      // วาดภาพไม่ได้ ยังส่งออกตารางและข้อความได้
   toast('กำลังสร้างไฟล์รายงาน รอสักครู่', 4000);
@@ -1826,10 +1824,10 @@ function renderReport(d) {
 
   // ---------- 3) แนวโน้มการใช้ยา ----------
   h += `<section class="card rsec" id="sec-trend"><div class="rhead"><h2>3. แนวโน้มการใช้ยา</h2>
-      <div class="seg sm" id="tr_kind" role="group" aria-label="ชนิดข้อมูล">
-        <button data-v="used">ฉีดแล้ว</button><button data-v="disp">จ่ายออก</button></div>
       <div class="seg sm" id="tr_scale" role="group" aria-label="ช่วงเวลา">
         <button data-v="month">รายเดือน</button><button data-v="year">รายปีงบ</button></div></div>
+    <div class="legend">${drugs.map((dr, k) => `<span><i style="background:${drugColor(dr.code, k)}"></i>${esc(dName(dr))}</span>`).join('')}
+      <span>แท่งเข้ม = จ่ายออก (จ) · แท่งอ่อน = ฉีดแล้ว (ฉ)</span></div>
     <div id="ch_trend"></div>
     <details class="tview"><summary>ดูเป็นตาราง</summary><div class="tw" id="tb_trend"></div></details>
   </section>`;
@@ -1849,7 +1847,7 @@ function renderReport(d) {
 
   // ---------- 5) อัตราการฉีดแยก รพ.สต. ----------
   h += `<section class="card rsec" id="sec-rate"><div class="rhead"><h2>5. ฉีดได้ตามนัด แยก รพ.สต.</h2></div>
-    <p class="muted sm">ฉีดแล้ว ÷ นัดที่ถึงวันแล้ว · มากไปน้อย ${staff ? '· แตะชื่อเพื่อดูรายชื่อวันนี้' : ''}</p>
+    <p class="muted sm">ฉีดแล้ว ÷ นัดที่ถึงวันแล้ว · ค้างยืนยันเกิน ${d.cutDays} วันนับเป็นไม่มา · มากไปน้อย ${staff ? '· แตะชื่อเพื่อดูรายชื่อวันนี้' : ''}</p>
     ${d.rate.length ? `<ol class="ranks">${d.rate.map((r) => `<li>
       <button type="button" class="rank" ${staff ? `data-pcu="${esc(r.pcu)}"` : 'disabled'}>
         <span class="nm">${esc(r.pcu)}</span>
@@ -1882,25 +1880,23 @@ function renderReport(d) {
 
   // กราฟแนวโน้ม (สลับ ฉีดใช้/จ่ายออก และ รายเดือน/รายปีงบ)
   const drawTrend = () => {
-    const kind = st.trendKind, kindTxt = kind === 'used' ? 'ฉีดแล้ว' : 'จ่ายออก';
-    let labels, series;
+    let labels, val;                                         // val(drugCode, kind) -> ค่าต่อช่วง
     if (st.trendScale === 'month') {
       labels = mLabels;
-      const nowM = d.today.slice(0, 7);                       // เดือนที่ยังมาไม่ถึง = ไม่วาด
-      series = drugs.map((dr, k) => ({ name: dName(dr), color: drugColor(dr.code, k),
-        values: ((d.amps[dr.code] || {})[kind] || d.months.map(() => 0)).map((v, j) => d.months[j] > nowM ? null : v) }));
+      const nowM = d.today.slice(0, 7);                       // เดือนที่ยังมาไม่ถึง = 0 (ไม่มีแท่ง)
+      val = (code, kind) => ((d.amps[code] || {})[kind] || d.months.map(() => 0)).map((v, j) => d.months[j] > nowM ? 0 : v);
     } else {
       // ปีงบปัจจุบันยังไม่จบปี ระบุให้ชัด กันอ่านเป็นยอดลดลง
       labels = d.years.map((y) => 'ปีงบ ' + y.fy + (String(y.fy) === String(d.curFy) ? ' (ถึงปัจจุบัน)' : ''));
-      series = drugs.map((dr, k) => ({ name: dName(dr), color: drugColor(dr.code, k), values: d.years.map((y) => (y.drugs[dr.code] || {})[kind] || 0) }));
+      val = (code, kind) => d.years.map((y) => (y.drugs[code] || {})[kind] || 0);
     }
-    lineChart($('ch_trend'), labels, series, 'amp');
-    $('tb_trend').innerHTML = `<table><tr><th>${st.trendScale === 'month' ? 'เดือน' : 'ปีงบ'}</th>${series.map((s) => `<th>${esc(s.name)} (${kindTxt})</th>`).join('')}</tr>
-      ${labels.map((l, k) => `<tr><td>${st.trendScale === 'month' ? thMonth(d.months[k]) : esc(l)}</td>${series.map((s) => `<td>${s.values[k] === null ? '-' : nf(s.values[k])}</td>`).join('')}</tr>`).join('')}</table>`;
-    [['tr_kind', st.trendKind], ['tr_scale', st.trendScale]].forEach(([id, v]) =>
-      $(id).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))));
+    const groups = [['disp', 'จ่ายออก', 'จ', false], ['used', 'ฉีดแล้ว', 'ฉ', true]].map(([kind, name, short, light]) => ({ kind, name, short, light,
+      parts: drugs.map((dr, k) => ({ name: dName(dr), color: drugColor(dr.code, k), values: val(dr.code, kind) })) }));
+    pairChart($('ch_trend'), labels, groups, 'amp');
+    $('tb_trend').innerHTML = `<table><tr><th>${st.trendScale === 'month' ? 'เดือน' : 'ปีงบ'}</th>${groups.flatMap((g) => g.parts.map((p) => `<th>${esc(p.name)} (${g.name})</th>`)).join('')}</tr>
+      ${labels.map((l, k) => `<tr><td>${st.trendScale === 'month' ? thMonth(d.months[k]) : esc(l)}</td>${groups.flatMap((g) => g.parts.map((p) => `<td>${nf(p.values[k])}</td>`)).join('')}</tr>`).join('')}</table>`;
+    $('tr_scale').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === st.trendScale)));
   };
-  $('tr_kind').querySelectorAll('button').forEach((b) => b.onclick = () => { st.trendKind = b.dataset.v; drawTrend(); });
   $('tr_scale').querySelectorAll('button').forEach((b) => b.onclick = () => { st.trendScale = b.dataset.v; drawTrend(); });
   drawTrend();
 
